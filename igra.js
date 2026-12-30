@@ -48,6 +48,9 @@ for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) addEventLi
   e.addEventListener('pointerdown', v => { v.preventDefault(); try { e.setPointerCapture(v.pointerId); } catch {} pom(v); }); e.addEventListener('pointermove', v => { if (v.buttons || v.pointerType === 'touch') pom(v); }); for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) e.addEventListener(n, pusti); }
 addEventListener('keydown', e => { if (e.target.matches?.('input')) return; ulaz.taster[e.code] = 1; if (IG && ['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault(); if (!IG || e.repeat) return; if (e.code === 'Space' && IG.T.krece) aktiviraj(IG.T, IG.T.igrac); if (e.code === 'KeyC') promeniKameru(); if (e.code === 'Escape') postaviPauzu(!pauza); });
 addEventListener('keyup', e => { ulaz.taster[e.code] = 0; }); addEventListener('blur', () => { ulaz.taster = {}; });
+// iPhone na dug pritisak bira tekst i kad je user-select isključen; zaustavlja ga samo touchstart. Dugmad za pauzu i kameru traže klik.
+document.addEventListener('touchstart', e => { if (IG && e.target.closest('#hud,#platno') && !e.target.closest('[data-a]')) e.preventDefault(); }, { passive: false });
+document.addEventListener('selectstart', e => { if (!e.target.closest?.('input')) e.preventDefault(); });
 for (const n of ['contextmenu', 'gesturestart', 'dblclick']) document.addEventListener(n, e => e.preventDefault());
 
 // Nagib: koliko je desna ivica ekrana niža od leve. Radi u oba položaja telefona i bez obzira na to koliko je zavaljen.
@@ -201,7 +204,7 @@ let mapaCrtez; function mapica(P) {
   const put = new Path2D(); P.x.forEach((x, i) => put[i ? 'lineTo' : 'moveTo'](...f(x, P.z[i]))); put.closePath(); mapaCrtez = { x: c.getContext('2d'), f, put, n };
 }
 function hud(sve) {
-  const { T } = IG, m = T.igrac; $('kmh').textContent = Math.round(Math.abs(m.f) * 3.6); const brz = m.f < -.5 ? 'R' : T.krece ? m.brz : 'N'; if ($('stepen').textContent !== '' + brz) $('stepen').textContent = brz; $('obrtaji').style.transform = `scaleX(${stegni((m.rpm - 4000) / 14500, 0, 1).toFixed(3)})`; $('obrtaji').classList.toggle('crveno', m.rpm > 17000); $('mera').style.transform = `translateX(${(m.zeljeniSt * 100).toFixed(1)}%)`; $('baterija').style.transform = `scaleX(${m.baterija.toFixed(3)})`;
+  const { T } = IG, m = T.igrac; $('kmh').textContent = Math.round(Math.abs(m.f) * 3.6); const brz = m.f < -.5 ? 'R' : T.krece ? m.brz : 'N'; if ($('stepen').textContent !== '' + brz) $('stepen').textContent = brz; $('obrtaji').style.transform = `scaleX(${stegni((m.rpm - 4000) / 14500, 0, 1).toFixed(3)})`; $('obrtaji').classList.toggle('crveno', m.rpm > 17000); $('mera').style.transform = `translateX(${(stegni(m.zeljeniSt, -1, 1) * 50).toFixed(1)}%)`; $('baterija').style.transform = `scaleX(${m.baterija.toFixed(3)})`;
   if (!sve && IG.t - IG.hudT < .1) return; IG.hudT = IG.t;
   $('mesto').textContent = m.mesto; $('krug').textContent = `Krug ${Math.min(T.krugova, Math.max(1, m.krug + 1))}/${T.krugova}`; $('vreme').textContent = T.krece ? vreme(m.kraj || T.t) : '0:00.00'; $('skupljeno').textContent = m.novcici; $('turbo').classList.toggle('prazan', m.baterija < .05);
   $('koc').classList.toggle('savet', T.krece && S.pod.pomoc && !m.kraj && !m.koc && m.f > dozvoljenaBrzina(IG.P, m) + 3);
