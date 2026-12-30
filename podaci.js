@@ -86,17 +86,22 @@ function obradiIzazove(S, br) {                                  // vraća ispun
 
 // v: najveća brzina m/s, a: ubrzanje, g: držanje, b: kočenje
 const BOLIDI = [
-  { id: 'vrabac', ime: 'Vrabac', klasa: 1, cena: 0, s: {v:70,a:17,g:35,b:38}, trup: 0, delovi: {nos:0,krilaP:0,krilaZ:0,bokovi:0,poklopac:0,halo:0,izduv:0,felne:0}, boje: ['#d3202f','#ffffff','#1c7a43'] },
-  { id: 'lasta', ime: 'Lasta', klasa: 1, cena: 3000, s: {v:73,a:18,g:38,b:40}, trup: 0, delovi: {nos:2,krilaP:0,krilaZ:1,bokovi:1,poklopac:0,halo:0,izduv:3,felne:1}, boje: ['#1f5fd0','#ffd23c','#ffffff'] },
-  { id: 'kobac', ime: 'Kobac', klasa: 2, cena: 8000, s: {v:76,a:19.5,g:39,b:43}, trup: 1, delovi: {nos:1,krilaP:1,krilaZ:2,bokovi:4,poklopac:1,halo:0,izduv:1,felne:0}, boje: ['#101318','#d8a83a','#ffffff'] },
-  { id: 'jastreb', ime: 'Jastreb', klasa: 2, cena: 13000, s: {v:79,a:20,g:41.5,b:45}, trup: 1, delovi: {nos:4,krilaP:1,krilaZ:3,bokovi:0,poklopac:2,halo:0,izduv:1,felne:2}, boje: ['#ffffff','#e4572e','#1b2a49'] },
-  { id: 'soko', ime: 'Soko', klasa: 3, cena: 24000, s: {v:82,a:22,g:43.5,b:48}, trup: 2, delovi: {nos:3,krilaP:2,krilaZ:0,bokovi:2,poklopac:1,halo:0,izduv:2,felne:3}, boje: ['#e02828','#101010','#ffffff'] },
-  { id: 'vihor', ime: 'Vihor', klasa: 3, cena: 34000, s: {v:84,a:23,g:45,b:49}, trup: 2, delovi: {nos:2,krilaP:3,krilaZ:3,bokovi:3,poklopac:3,halo:0,izduv:2,felne:4}, boje: ['#13a08a','#e8edf0','#0b3d3a'] },
-  { id: 'orao', ime: 'Orao', klasa: 4, cena: 55000, s: {v:87,a:24.5,g:47,b:52}, trup: 3, delovi: {nos:3,krilaP:2,krilaZ:4,bokovi:2,poklopac:3,halo:1,izduv:0,felne:3}, boje: ['#ff7a00','#1a6fd0','#0e1116'] },
-  { id: 'grom', ime: 'Grom', klasa: 4, cena: 75000, s: {v:89,a:25,g:48.5,b:53}, trup: 3, delovi: {nos:0,krilaP:4,krilaZ:5,bokovi:1,poklopac:4,halo:1,izduv:4,felne:5}, boje: ['#b9c4cc','#00b8a9','#111417'] },
-  { id: 'feniks', ime: 'Feniks', klasa: 5, cena: 120000, s: {v:92,a:27,g:50.5,b:56}, trup: 4, delovi: {nos:4,krilaP:5,krilaZ:6,bokovi:5,poklopac:4,halo:2,izduv:4,felne:6}, boje: ['#c2121f','#f2b632','#17090b'] },
-  { id: 'kometa', ime: 'Kometa', klasa: 5, cena: 180000, s: {v:95,a:28,g:52.5,b:58}, trup: 4, delovi: {nos:2,krilaP:5,krilaZ:4,bokovi:5,poklopac:5,halo:2,izduv:4,felne:7}, boje: ['#eef6ff','#2b2f77','#59e0ff'] },
+  { id: 'vrabac', ime: 'Vrabac', klasa: 1, cena: 0, s: {v:72,a:18.5,g:40,b:38}, trup: 0, delovi: {nos:0,krilaP:0,krilaZ:0,bokovi:0,poklopac:0,halo:0,izduv:0,felne:0}, boje: ['#d3202f','#ffffff','#1c7a43'] },
+  { id: 'lasta', ime: 'Lasta', klasa: 1, cena: 3000, s: {v:74,a:19.2,g:41.5,b:40}, trup: 0, delovi: {nos:2,krilaP:0,krilaZ:1,bokovi:1,poklopac:0,halo:0,izduv:3,felne:1}, boje: ['#1f5fd0','#ffd23c','#ffffff'] },
+  { id: 'kobac', ime: 'Kobac', klasa: 2, cena: 8000, s: {v:76.5,a:20,g:42.5,b:43}, trup: 1, delovi: {nos:1,krilaP:1,krilaZ:2,bokovi:4,poklopac:1,halo:0,izduv:1,felne:0}, boje: ['#101318','#d8a83a','#ffffff'] },
+  { id: 'jastreb', ime: 'Jastreb', klasa: 2, cena: 13000, s: {v:79,a:21,g:44,b:45}, trup: 1, delovi: {nos:4,krilaP:1,krilaZ:3,bokovi:0,poklopac:2,halo:0,izduv:1,felne:2}, boje: ['#ffffff','#e4572e','#1b2a49'] },
+  { id: 'soko', ime: 'Soko', klasa: 3, cena: 24000, s: {v:82,a:22.5,g:45.5,b:48}, trup: 2, delovi: {nos:3,krilaP:2,krilaZ:0,bokovi:2,poklopac:1,halo:0,izduv:2,felne:3}, boje: ['#e02828','#101010','#ffffff'] },
+  { id: 'vihor', ime: 'Vihor', klasa: 3, cena: 34000, s: {v:84,a:23.5,g:46.5,b:49}, trup: 2, delovi: {nos:2,krilaP:3,krilaZ:3,bokovi:3,poklopac:3,halo:0,izduv:2,felne:4}, boje: ['#13a08a','#e8edf0','#0b3d3a'] },
+  { id: 'orao', ime: 'Orao', klasa: 4, cena: 55000, s: {v:87,a:24.5,g:48,b:52}, trup: 3, delovi: {nos:3,krilaP:2,krilaZ:4,bokovi:2,poklopac:3,halo:1,izduv:0,felne:3}, boje: ['#ff7a00','#1a6fd0','#0e1116'] },
+  { id: 'grom', ime: 'Grom', klasa: 4, cena: 75000, s: {v:89,a:25.3,g:49.5,b:53}, trup: 3, delovi: {nos:0,krilaP:4,krilaZ:5,bokovi:1,poklopac:4,halo:1,izduv:4,felne:5}, boje: ['#b9c4cc','#00b8a9','#111417'] },
+  { id: 'feniks', ime: 'Feniks', klasa: 5, cena: 120000, s: {v:92,a:27,g:51,b:56}, trup: 4, delovi: {nos:4,krilaP:5,krilaZ:6,bokovi:5,poklopac:4,halo:2,izduv:4,felne:6}, boje: ['#c2121f','#f2b632','#17090b'] },
+  { id: 'kometa', ime: 'Kometa', klasa: 5, cena: 180000, s: {v:95,a:28,g:53,b:58}, trup: 4, delovi: {nos:2,krilaP:5,krilaZ:4,bokovi:5,poklopac:5,halo:2,izduv:4,felne:7}, boje: ['#eef6ff','#2b2f77','#59e0ff'] },
 ];
+
+// Nadogradnje se kupuju posebno za svaki bolid, po četiri nivoa; pun bolid je otprilike kao sledeći u salonu.
+const NADOGRADNJE = [{ id: 'gume', ime: 'Gume', opis: 'Bolje držanje u krivini' }, { id: 'motor', ime: 'Motor', opis: 'Veća brzina i ubrzanje' }, { id: 'kocnice', ime: 'Kočnice', opis: 'Kasnije kočenje' }], NIVOA = 4;
+const snaga = (b, n = {}) => ({ v: b.s.v * (1 + .012 * (n.motor || 0)), a: b.s.a * (1 + .03 * (n.motor || 0)), g: b.s.g * (1 + .03 * (n.gume || 0)), b: b.s.b * (1 + .04 * (n.kocnice || 0)) });
+const cenaNadogradnje = (b, nivo) => Math.round([300, 600, 1100, 1800][nivo] * (1 + (b.klasa - 1) * 1.2) / 50) * 50;
 
 const BOJE = ['#d3202f','#ffffff','#101318','#1c7a43','#1f5fd0','#ffd23c','#ff7a00','#8a93a0','#7a1fa2','#e75aa0', // besplatne
   '#7a0c18','#ff4b4b','#ff9f8a','#f2b632','#d8a83a','#b8f03c','#2fd06a','#0b3d2a','#13a08a','#59e0ff','#8fd3ff','#0a2a6b','#2b2f77','#b58cff','#ff3fb4','#ffd0e4','#6b4a35','#d9c7a3','#c7d0d8','#3b424c'];

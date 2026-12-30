@@ -14,7 +14,7 @@ function novaTrka({ staza, putanja, krugova, tezina, igrac, seme = 1 }) {
     const b = klase[Math.floor(R() * klase.length)], k = noviAuto(imena[i], b, izgledBota(b, R), true);
     k.vestina = tz.vestina * (1 - i * .012); k.nav = R() * 6; kola.push(k);
   }
-  const m = noviAuto('Ti', ig.bolid, ig.izgled, false); m.vestina = .9; m.nav = 0; m.najMesto = 6;
+  const m = noviAuto('Ti', ig.bolid, ig.izgled, false); if (ig.s) m.s = ig.s; m.vestina = .9; m.nav = 0; m.najMesto = 6;
   kola.splice(5, 0, m);                                          // igrač kreće šesti
   kola.forEach((k, i) => {
     const iza = 10 + i * 8; k.prog = -iza / KORAK; k.i = mod(Math.floor(k.prog), S.N);
@@ -25,12 +25,12 @@ function novaTrka({ staza, putanja, krugova, tezina, igrac, seme = 1 }) {
   // Raspored predmeta po stazi: na svakoj četvrtini kruga kutije, pa novčići i turbo ploče između.
   const pravo = i0 => { let b = i0, m = 9; for (let j = -14; j < 15; j++) { const e = mod(i0 + j, S.N); if (e < 25 || e > S.N - 30) continue; const k = Math.abs(S.k[mod(i0 + j, S.N)]); if (k < m) { m = k; b = mod(i0 + j, S.N); } } return b; };
   for (let q = 0; q < 4; q++) {
-    const i = pravo(Math.floor(S.N * (q + .45) / 4)); for (const d of [-5, -1.7, 1.7, 5]) T.kutije.push({ i, d, van: 0 });
-    T.turbo.push({ i: pravo(Math.floor(S.N * (q + .85) / 4)), d: (R() - .5) * 8 });
+    const i = pravo(Math.floor(S.N * (q + .45) / 4)); for (const d of [-6.8, -2.3, 2.3, 6.8]) T.kutije.push({ i, d, van: 0 });
+    T.turbo.push({ i: pravo(Math.floor(S.N * (q + .85) / 4)), d: (R() - .5) * 10 });
   }
   for (let q = 0; q < 9; q++) {
     const i = Math.floor(S.N * (q + .3) / 9), s = R() < .5 ? -1 : 1, uz = R() < .5;
-    for (let j = 0; j < 6; j++) { const e = mod(i + j * 2, S.N); T.novcici.push({ i: e, d: uz ? stegni(S.linija[e], -5.5, 5.5) : s * 3.5, van: 0 }); }
+    for (let j = 0; j < 6; j++) { const e = mod(i + j * 2, S.N); T.novcici.push({ i: e, d: uz ? stegni(S.linija[e], -7.5, 7.5) : s * 4.5, van: 0 }); }
   }
   return T;
 }

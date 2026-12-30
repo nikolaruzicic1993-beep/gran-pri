@@ -1,5 +1,5 @@
 // Računanje staze: ravnomerni uzorci, krivina, trkačka linija. Bez crtanja.
-const POLA = 7.5, ZID = 12.5, KORAK = 4, MIN_R = 24;
+const POLA = 10, ZID = 15.5, KORAK = 4, MIN_R = 30;
 const mod = (a, n) => ((a % n) + n) % n;
 const ugao = a => { a = mod(a + Math.PI, 2 * Math.PI); return a - Math.PI; };
 const stegni = (x, a, b) => x < a ? a : x > b ? b : x;

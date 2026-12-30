@@ -1,7 +1,7 @@
 // Glavna petlja: čuvanje, kamera, komande, trka na ekranu.
 const $ = i => document.getElementById(i), KLJUC = 'granpri1', TELEFON = matchMedia('(pointer: coarse)').matches;
 const S = (() => {
-  const p = { novac: 500, kola: {}, izabran: 'vrabac', ima: {}, rekordi: {}, pehari: {}, izazovi: [], izazova: 0, trka: { staza: 'grad', tezina: 0, krugova: 3 },
+  const p = { novac: 500, kola: {}, izabran: 'vrabac', ima: {}, rekordi: {}, pehari: {}, izazovi: [], izazova: 0, nadogradnje: {}, probano: {}, trka: { staza: 'grad', tezina: 0, krugova: 3 },
     pod: { upravljanje: TELEFON ? 'nagib' : 'dodir', osetljivost: 1, obrni: false, autoGas: false, pomoc: true, zvuk: .9, muzika: .7, kamera: 0 } };
   try { const s = JSON.parse(localStorage.getItem(KLJUC)); if (s) return { ...p, ...s, trka: { ...p.trka, ...s.trka }, pod: { ...p.pod, ...s.pod } }; } catch {}
   return p;
@@ -90,13 +90,13 @@ const matZlato = new THREE.MeshStandardMaterial({ vertexColors: true, roughness:
 const tacka = (P, p, d) => { const i = mod(Math.floor(p), P.N), j = (i + 1) % P.N, t = p - Math.floor(p), h = P.h[i] + ugao(P.h[j] - P.h[i]) * t; return [P.x[i] + (P.x[j] - P.x[i]) * t - Math.cos(h) * d, P.y[i] + (P.y[j] - P.y[i]) * t, P.z[i] + (P.z[j] - P.z[i]) * t + Math.sin(h) * d, h]; };
 const strelice = platno(64, 128, (x, w, h) => { x.fillStyle = '#ff7a00'; x.fillRect(0, 0, w, h); x.strokeStyle = '#fff3c4'; x.lineWidth = 12; for (let i = -1; i < 3; i++) { x.beginPath(); x.moveTo(6, h - i * 64 - 10); x.lineTo(w / 2, h - i * 64 - 42); x.lineTo(w - 6, h - i * 64 - 10); x.stroke(); } });
 
-function pokreniTrku(stazaId, tezina, krugova) {
+function pokreniTrku(stazaId, tezina, krugova, proba) {               // proba: bolid iz salona, za jednu trku
   if (IG) ocistiTrku();
-  const def = STAZE.find(s => s.id === stazaId), P = uzorkuj(def), T = novaTrka({ staza: def, putanja: P, krugova, tezina, igrac: { bolid: bolidPo(S.izabran), izgled: izgledSada() }, seme: Date.now() % 1e6 });
+  const def = STAZE.find(s => s.id === stazaId), P = uzorkuj(def), T = novaTrka({ staza: def, putanja: P, krugova, tezina, igrac: proba ? { bolid: proba, izgled: pocetniIzgled(proba) } : { bolid: bolidPo(S.izabran), izgled: izgledSada(), s: snaga(bolidPo(S.izabran), S.nadogradnje[S.izabran]) }, seme: Date.now() % 1e6 });
   const sc = new THREE.Scene(), st = napraviStazu(def, P); sc.add(st.g, cest.o); sc.fog = st.magla; sc.environment = odraz;
   const vis = T.kola.map(k => { const g = napraviBolid(k.izgled, k.bolid, k === T.igrac), o = new THREE.Mesh(new THREE.SphereGeometry(3, 20, 14), new THREE.MeshBasicMaterial({ color: '#7dffb0', transparent: true, opacity: .25, depthWrite: false })); o.scale.set(.6, .5, 1); o.position.y = .5; o.visible = false; g.add(o); g.rotation.order = 'YXZ'; sc.add(g); return { g, o, okret: 0, vel: 1, tocak: 0, nag: 0 }; });
   const inst = (geo, mat, n) => { const m = new THREE.InstancedMesh(geo, mat, n); m.frustumCulled = false; sc.add(m); return m; };
-  IG = { def, P, T, sc, st, vis, kutije: inst(poklonGeo, matPredmet, T.kutije.length), novcici: inst(novcicGeo, matZlato, T.novcici.length), rakete: inst(raketaGeo, matPredmet, 8), grudve: inst(grudvaGeo, matPredmet, 24), mrlje: inst(new THREE.CircleGeometry(1.7, 20).rotateX(-PI / 2), new THREE.MeshStandardMaterial({ color: PRAZNIK ? '#a8e6ff' : '#0c0d10', roughness: .05, metalness: .4, transparent: true, opacity: .85, polygonOffset: true, polygonOffsetFactor: -2 }), 24),
+  IG = { proba, def, P, T, sc, st, vis, kutije: inst(poklonGeo, matPredmet, T.kutije.length), novcici: inst(novcicGeo, matZlato, T.novcici.length), rakete: inst(raketaGeo, matPredmet, 8), grudve: inst(grudvaGeo, matPredmet, 24), mrlje: inst(new THREE.CircleGeometry(1.7, 20).rotateX(-PI / 2), new THREE.MeshStandardMaterial({ color: PRAZNIK ? '#a8e6ff' : '#0c0d10', roughness: .05, metalness: .4, transparent: true, opacity: .85, polygonOffset: true, polygonOffsetFactor: -2 }), 24),
     t: 0, faza: 'uvod', svetala: 0, pali: 3.1, kh: T.igrac.h, trese: 0, kraj: 0, smer: 0, hudT: 0, sp: [0, 0], bezNagiba: false, br: { zid: 0, start: 0 }, gasT: -9, gasPre: false, start: false };
   const pm = new THREE.MeshBasicMaterial({ map: strelice }); IG.pm = pm; for (const c of T.turbo) { const [x, y, z, h] = tacka(P, c.i, c.d), m = new THREE.Mesh(new THREE.PlaneGeometry(3.8, 5.5).rotateX(-PI / 2).rotateY(PI), pm); m.position.set(x, y + .06, z); m.rotation.set(-Math.atan(P.k ? (P.y[(c.i + 1) % P.N] - P.y[c.i]) / KORAK : 0), h, 0, 'YXZ'); sc.add(m); }
   scena = sc; pauza = false; document.body.className = 'uTrci' + (PRAZNIK ? ' praznik' : ''); primeniKomande(); mapica(P); hud(true);
