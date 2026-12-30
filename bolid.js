@@ -256,7 +256,7 @@ function napraviBolid(k, bolid, fino) {
   const dno = new THREE.Mesh(new THREE.PlaneGeometry(2.9, 6.3).rotateX(-PI / 2), new THREE.MeshBasicMaterial({ map: mekKrug(), color: '#000', transparent: true, opacity: .72, depthWrite: false, fog: false, polygonOffset: true, polygonOffsetFactor: -3 })); dno.position.y = .03; g.add(dno);
   let neon = null;
   if (k.neon) { neon = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 6.4), new THREE.MeshBasicMaterial({ map: mekKrug(), color: k.neon, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: .9 })); neon.rotation.x = -PI / 2; neon.position.y = .06; g.add(neon); }
-  g.userData = { kos, tockovi, svetlo, plamen: plamen.map(p => [p[0], p[1] + dy, p[2]]) };
+  g.userData = { kos, dno, dy, tockovi, svetlo, plamen: plamen.map(p => [p[0], p[1] + dy, p[2]]) };
   return g;
 }
 let _krug; function mekKrug() {

@@ -4,3 +4,14 @@ Isečeni su, svedeni na stalan ton i pretvoreni u petlje.
 motor-visoki-1.wav, motor-visoki-2.wav: "F1practice3MelbGP2012DR066.wav", Ears68, https://freesound.org/s/150337/
 motor-niski.wav: "V8 Supercar Acceleration", FFKoenigsegg20012017, https://freesound.org/s/339137/
 three.min.js: three.js 0.160.0, licenca MIT, https://threejs.org
+
+Ostali snimci, takođe CC0 1.0 sa Freesound.org, isečeni i ujednačeni:
+klizanje.wav: "tire-squeal", JeffPearson, https://freesound.org/s/850041/
+kocenje.wav: "Nissan Maxima burnout (04-25-2009).wav", audible-edge, https://freesound.org/s/71740/
+sljunak.wav: "Tires on Gravel Road 1", OBXJohn, https://freesound.org/s/251661/
+publika.wav: "Crowd Cheer", FoolBoyMedia, https://freesound.org/s/397434/
+udar-lak.wav: "Clank Car Crash Collision", qubodup, https://freesound.org/s/151624/
+udar-jak.wav: "Crash.wav", CogFireStudios, https://freesound.org/s/420356/
+udar-lom.wav: "Car Crash (with Glass)", magnuswaker, https://freesound.org/s/592388/
+doskok.wav: "Heavy Metal Thud on Ground", 7of9Designs, https://freesound.org/s/640204/
+fijuk.wav: "Whoosh", qubodup, https://freesound.org/s/60013/

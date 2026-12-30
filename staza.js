@@ -44,11 +44,11 @@ const matSija = new THREE.MeshBasicMaterial({ vertexColors: true });
 
 function platno(w, h, f) { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; t.colorSpace = THREE.SRGBColorSpace; return t; }
 
-// Traka duž cele staze. ivice: niz funkcija i -> [d, visina]; m je dužina ponavljanja slike u metrima
-function traka(S, ivice, m, mat) {
-  const n = ivice.length, poz = [], uv = [], ind = [], pov = Math.max(1, Math.round(S.duz / m));
-  for (let i = 0; i <= S.N; i++) { const j = i % S.N; ivice.forEach((f, q) => { const [d, v] = f(j); poz.push(S.x[j] - Math.cos(S.h[j]) * d, S.y[j] + v, S.z[j] + Math.sin(S.h[j]) * d); uv.push(q / (n - 1), i / S.N * pov); }); }
-  for (let i = 0; i < S.N; i++) for (let q = 0; q < n - 1; q++) { const a = i * n + q, b = a + n; ind.push(a, a + 1, b, b, a + 1, b + 1); }
+// Traka duž staze, od stanice od do stanice kraj. ivice: niz funkcija stanica -> [d, visina, tlo]; uz tlo prati zemlju ispod petlje, a ne put. m je dužina ponavljanja slike u metrima
+function traka(S, ivice, m, mat, od = 0, kraj = S.st.length) {
+  const n = ivice.length, poz = [], uv = [], ind = [], pov = Math.max(1, Math.round(S.ukupno / m)), M = S.st.length;
+  for (let i = od; i <= kraj; i++) { const s = S.st[i % M]; ivice.forEach((f, q) => { const [d, v, tlo] = f(s); if (tlo) { const [x, y, z, h] = s.o; poz.push(x - Math.cos(h) * d, y + v, z + Math.sin(h) * d); } else poz.push(s.x + s.d[0] * d + s.u[0] * v, s.y + s.d[1] * d + s.u[1] * v, s.z + s.d[2] * d + s.u[2] * v); uv.push(q / (n - 1), (i < M ? s.duz : S.ukupno) / S.ukupno * pov); }); }
+  for (let i = 0; i < kraj - od; i++) for (let q = 0; q < n - 1; q++) { const a = i * n + q, b = a + n; ind.push(a, a + 1, b, b, a + 1, b + 1); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(poz, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(ind); g.computeVertexNormals();
   const o = new THREE.Mesh(g, mat); o.receiveShadow = true; o.frustumCulled = false; return o;
 }
@@ -103,10 +103,12 @@ function napraviStazu(def, S) {
     for (const [a, b] of [[0, 1], [w, -1]]) { const q = x.createLinearGradient(a, 0, a + b * w * .16, 0); q.addColorStop(0, 'rgba(0,0,0,.3)'); q.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = q; x.fillRect(0, 0, w, h); }
     x.fillStyle = def.ivice || '#f2f2ee'; x.fillRect(5, 0, 5, h); x.fillRect(w - 10, 0, 5, h); x.fillStyle = 'rgba(255,255,255,.5)'; for (const y of [0, .5]) x.fillRect(w / 2 - 2, h * y, 4, h * .22);
   });
-  g.add(traka(S, [-POLA, -POLA / 3, POLA / 3, POLA].map(d => () => [d, .02]), 24, def.mokar ? new THREE.MeshStandardMaterial({ map: put, roughness: def.mokar, metalness: .12, side: THREE.DoubleSide }) : new THREE.MeshLambertMaterial({ map: put, side: THREE.DoubleSide })));
+  g.add(traka(S, [-1, -1 / 3, 1 / 3, 1].map(d => s => [d * s.pola, .02]), 24, def.mokar ? new THREE.MeshStandardMaterial({ map: put, roughness: def.mokar, metalness: .12, side: THREE.DoubleSide }) : new THREE.MeshLambertMaterial({ map: put, side: THREE.DoubleSide })));
+  const na = (a, s) => { const i = Math.floor(s.i); return a[i] + (a[(i + 1) % S.N] - a[i]) * (s.i - i); };
+  if (S.elementi.length) { const m = g.children[0].material; m.emissive.set("#ffffff"); m.emissiveMap = put; m.emissiveIntensity = .28; }      // naopačke put ne hvata svetlo sa neba
   // guma utisnuta duž trkačke linije
   const guma = platno(64, 4, (x, w, h) => { const q = x.createLinearGradient(0, 0, w, 0); [[0, 0], [.2, .34], [.36, .3], [.5, .14], [.64, .3], [.8, .34], [1, 0]].forEach(([a, b]) => q.addColorStop(a, `rgba(8,8,12,${b})`)); x.fillStyle = q; x.fillRect(0, 0, w, h); });
-  g.add(traka(S, [i => [S.linija[i] - 1.7, .03], i => [S.linija[i] + 1.7, .03]], 24, new THREE.MeshBasicMaterial({ map: guma, transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1 })));
+  g.add(traka(S, [s => [na(S.linija, s) - 1.7, .03], s => [na(S.linija, s) + 1.7, .03]], 24, new THREE.MeshBasicMaterial({ map: guma, transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1 })));
   const kr = S.k.map((_, i) => { let m = 0; for (let j = -5; j < 6; j++) m = Math.max(m, Math.abs(S.k[mod(i + j, S.N)])); return stegni((m - .006) * 160, 0, 1.3); });
   const ivicnjak = platno(8, 64, (x, w, h) => { x.fillStyle = '#f5f5f2'; x.fillRect(0, 0, w, h); x.fillStyle = def.id === 'slatkisi' ? '#ff4fa3' : '#d3202f'; x.fillRect(0, 0, w, h / 2); });
   const mi = new THREE.MeshLambertMaterial({ map: ivicnjak, side: THREE.DoubleSide }), mr = new THREE.MeshLambertMaterial({ color: def.rub, side: THREE.DoubleSide, map: platno(64, 256, (x, w, h) => {
@@ -116,14 +118,27 @@ function napraviStazu(def, S) {
   const reklame = platno(2048, 64, (x, w, h) => { const W = w / natpisi.length; natpisi.forEach((s, i) => { x.fillStyle = [CRVENO, '#ffffff', ZELENO][i % 3]; x.fillRect(i * W, 0, W + 1, h); x.fillStyle = i % 3 === 1 ? CRVENO : '#fff'; x.font = 'italic 800 34px "Barlow Condensed",sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(s, (i + .5) * W, h / 2 + 2, W * .92); }); const q = x.createLinearGradient(0, 0, 0, h); q.addColorStop(0, 'rgba(255,255,255,.35)'); q.addColorStop(.09, 'rgba(255,255,255,0)'); q.addColorStop(.6, 'rgba(0,0,0,0)'); q.addColorStop(1, 'rgba(0,0,0,.42)'); x.fillStyle = q; x.fillRect(0, 0, w, h); });
   reklame.center.set(.5, .5);
   for (const s of [-1, 1]) {
-    g.add(traka(S, [i => [s * POLA, .025], i => [s * (POLA + kr[i]), .025 + kr[i] * .05]], 5, mi));
-    g.add(traka(S, [() => [s * POLA, .01], () => [s * ZID, .01]], 20, mr));
-    const zid = traka(S, [() => [s * ZID, 0], () => [s * ZID, 1.15]], 72, new THREE.MeshLambertMaterial({ map: reklame, side: THREE.DoubleSide, emissive: '#ffffff', emissiveMap: reklame, emissiveIntensity: .18 }));
+    g.add(traka(S, [q => [s * q.pola, .025], q => { const k = Math.min(na(kr, q), q.zid - q.pola); return [s * (q.pola + k), .025 + k * .05]; }], 5, mi));
+    g.add(traka(S, [q => [s * q.pola, .01], q => [s * q.zid, .01]], 20, mr));
+    const zid = traka(S, [q => [s * q.zid, 0], q => [s * q.zid, 1.15]], 72, new THREE.MeshLambertMaterial({ map: reklame, side: THREE.DoubleSide, emissive: '#ffffff', emissiveMap: reklame, emissiveIntensity: .18 }));
     const u = zid.geometry.attributes.uv; for (let i = 0; i < u.count; i++) { const a = u.getX(i), b = u.getY(i); u.setXY(i, s > 0 ? -b : b, a); } g.add(zid);
-    if (def.ivice) g.add(traka(S, [() => [s * (ZID - .15), 1.15], () => [s * (ZID + .15), 1.3]], 20, new THREE.MeshBasicMaterial({ color: def.ivice, side: THREE.DoubleSide })));
-    if (def.tlo) g.add(traka(S, [() => [s * ZID, .02], () => [s * (ZID + 6), -.3], () => [s * (ZID + 16), -3.4]], 20, new THREE.MeshLambertMaterial({ color: tloB[0], side: THREE.DoubleSide })));
-    else g.add(traka(S, [() => [s * ZID, 0], () => [s * (ZID - 3), -2.2], () => [0, -2.8]], 20, new THREE.MeshLambertMaterial({ color: '#232650', side: THREE.DoubleSide })));
+    if (def.ivice) g.add(traka(S, [q => [s * (q.zid - .15), 1.15], q => [s * (q.zid + .15), 1.3]], 20, new THREE.MeshBasicMaterial({ color: def.ivice, side: THREE.DoubleSide })));
+    if (def.tlo) g.add(traka(S, [() => [s * ZID, .02, 1], () => [s * (ZID + 6), -.3, 1], () => [s * (ZID + 16), -3.4, 1]], 20, new THREE.MeshLambertMaterial({ color: tloB[0], side: THREE.DoubleSide })));
+    else g.add(traka(S, [q => [s * q.zid, 0], q => [s * (q.zid - 3), -2.2], () => [0, -2.8]], 20, new THREE.MeshLambertMaterial({ color: '#232650', side: THREE.DoubleSide })));
   }
+  // petlje, spirale, skokovi i nagnute krivine: narandžaste ivice, plavo dno i stubovi
+  const matEl = (color, j) => new THREE.MeshLambertMaterial({ color, emissive: color, emissiveIntensity: j, side: THREE.DoubleSide }), narandza = matEl('#ff7a00', .35), plava = matEl('#ffffff', .22), stubovi = []; plava.map = plava.emissiveMap = platno(64, 64, (x, w, h) => { x.fillStyle = '#1d5fd8'; x.fillRect(0, 0, w, h); x.fillStyle = '#4d8dff'; x.beginPath(); for (const [a, b] of [[0, 40], [32, 12], [64, 40], [64, 60], [32, 32], [0, 60]]) x.lineTo(a, b); x.fill(); });
+  for (const e of S.elementi) {
+    const a = S.prva[e.od], b = S.prva[e.do], sira = q => Math.max(q.pola + .1, q.zid - 1.4);
+    for (const s of [-1, 1]) g.add(traka(S, [q => [s * sira(q), .05], q => [s * (q.zid - .02), .05]], 20, narandza, a, b), traka(S, [q => [s * (q.zid + .06), .85], q => [s * (q.zid + .06), 1.2]], 20, narandza, a, b));
+    if (def.tlo) { const l = [Math.max(0, e.od - 6), Math.min(S.N - 1, e.do + 6)].map(i => S.prva[i]); g.add(traka(S, [() => [-ZID, -.12, 1], () => [ZID, -.12, 1]], 20, new THREE.MeshLambertMaterial({ color: tloB[0], side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 2 }), ...l)); }
+    if (e.vrsta === 'skok' || e.vrsta === 'nagib') { g.add(traka(S, [q => [-q.zid, 0], q => [-q.zid, -1.2, 1], q => [q.zid, -1.2, 1], q => [q.zid, 0]], 20, plava, a, b)); continue; }
+    g.add(traka(S, [q => [-q.zid, 0], q => [-q.zid, -.8], q => [q.zid, -.8], q => [q.zid, 0]], 20, plava, a, b));
+    for (let j = a; j < b; j += 6) { const q = S.st[j], [x, y, z, h] = q.o; for (const s of [-1, 1]) {      // stub od ivice puta do zemlje, samo sa spoljne strane, da ne preseče put
+      const p = [q.x + q.d[0] * s * q.zid, q.y + q.d[1] * s * q.zid - .3, q.z + q.d[2] * s * q.zid], bok = -(p[0] - x) * Math.cos(h) + (p[2] - z) * Math.sin(h), duz = (p[0] - x) * Math.sin(h) + (p[2] - z) * Math.cos(h); if (p[1] - y < 5 || Math.abs(bok) < 4) continue;
+      const d = Math.sign(bok) * 17; stubovi.push(cev([x - Math.cos(h) * d + Math.sin(h) * duz, y - (def.tlo ? 3 : 1), z + Math.sin(h) * d + Math.cos(h) * duz], p, .32, stubovi.length % 2 ? '#f4f4f0' : '#ff7a00')); } }
+  }
+  if (stubovi.length) g.add(new THREE.Mesh(spoji(stubovi), matUkras));
   // teren
   const najblizi = (x, z) => { let b = 1e9, j = 0; for (let i = 0; i < S.N; i += 2) { const q = (S.x[i] - x) ** 2 + (S.z[i] - z) ** 2; if (q < b) { b = q; j = i; } } return [Math.sqrt(b), j]; };
   const A = Math.abs(def.neravnine || 0), sum = (x, z) => (Math.sin(x * .011 + 1.3) * Math.cos(z * .013) + .5 * Math.sin(x * .027 + z * .021) + .25 * Math.sin(z * .06 - x * .045)) * .5 + .35;
@@ -172,12 +187,12 @@ function napraviStazu(def, S) {
   // sijalice na ogradi i svetleći lukovi preko puta
   if (PRAZNIK) {
     const im = new THREE.InstancedMesh(new THREE.OctahedronGeometry(.17), new THREE.MeshBasicMaterial(), S.N * 2), c = new THREE.Color();
-    for (let i = 0; i < S.N; i++) for (const s of [0, 1]) { const d = (s ? 1 : -1) * ZID; im.setMatrixAt(i * 2 + s, _m.makeTranslation(S.x[i] - Math.cos(S.h[i]) * d, S.y[i] + 1.32, S.z[i] + Math.sin(S.h[i]) * d)); im.setColorAt(i * 2 + s, c.set(SIJALICE[i % 5])); }
+    for (let i = 0; i < S.N; i++) for (const s of [0, 1]) { const o = okvir(S, i, (s ? 1 : -1) * S.zid[i], 1.32); im.setMatrixAt(i * 2 + s, _m.makeTranslation(o.x, o.y, o.z)); im.setColorAt(i * 2 + s, c.set(SIJALICE[i % 5])); }
     im.frustumCulled = false; g.add(im); obj.vreme.push(t => { im.material.color.setScalar(.78 + .22 * Math.sin(t * 4)); });
     const d = [], s = []; for (const q of [-1, 1]) { for (let j = 0; j < 9; j++) d.push(valjak(.3, .3, 1, j % 2 ? '#fff' : CRVENO, { x: q * (ZID + .6), y: j + .5, n: 8 })); d.push(kugla(.55, ZLATO, { x: q * (ZID + .6), y: 9.3 })); }
     for (let j = 0; j <= 30; j++) { const t = j / 30 * 2 - 1, y = 8.8 - (1 - t * t) * 1.6; d.push(kugla(.42, j % 2 ? '#1f7a48' : '#2a955a', { x: t * (ZID + .4), y, n: 0 })); if (j % 2) s.push(kugla(.26, SIJALICE[(j >> 1) % 5], { x: t * (ZID + .4), y: y - .45, z: .2, n: 0 })); }
     s.push(deo(new THREE.OctahedronGeometry(1.1), '#ffe27a', { y: 6.3, sz: .4 }));
-    const n = Math.floor(S.N / 32) - 1; for (const [q, mat] of [[d, matUkras], [s, matSija]]) { const l = new THREE.InstancedMesh(spoji(q), mat, n); for (let i = 0; i < n; i++) { const j = Math.floor((i + 1) * S.N / (n + 1)); l.setMatrixAt(i, _m.compose(_p.set(S.x[j], S.y[j], S.z[j]), _q.setFromEuler(_e.set(0, S.h[j], 0)), _s.setScalar(1))); } l.frustumCulled = false; g.add(l); }
+    const br = Math.floor(S.N / 32) - 1, gde = Array.from({ length: br }, (_, i) => Math.floor((i + 1) * S.N / (br + 1))).filter(j => !S.el[j] && S.zid[j] === ZID), n = gde.length; for (const [q, mat] of [[d, matUkras], [s, matSija]]) { const l = new THREE.InstancedMesh(spoji(q), mat, n); for (let i = 0; i < n; i++) { const j = gde[i]; l.setMatrixAt(i, _m.compose(_p.set(S.x[j], S.y[j], S.z[j]), _q.setFromEuler(_e.set(0, S.h[j], 0)), _s.setScalar(1))); } l.frustumCulled = false; g.add(l); }
     // Deda Mrazove sanke kruže iznad staze
     const z = [], zs = []; z.push(kutija(2, 1, 4, CRVENO, { y: .8 }), kutija(2.2, .3, 4.2, ZLATO, { y: 1.35 }), kugla(.8, CRVENO, { y: 2.1, z: .4, n: 2 }), kugla(.45, '#f2c9a8', { y: 3, z: .5 }), kugla(.4, '#fff', { y: 2.75, z: .8 }), kugla(1.1, '#8a5a2f', { y: 2, z: -1.2 })); kapa(z, .42, 3.35, 0, .45);
     for (const x of [-.9, .9]) z.push(cev([x, .1, -2.2], [x, .1, 2.6], .08, ZLATO)); for (let i = 0; i < 6; i++) { const x = i % 2 ? .8 : -.8, Z = 5 + (i >> 1) * 2.8; z.push(kutija(.55, .8, 1.7, '#8a5a2f', { x, y: 1.4, z: Z }), kutija(.35, .45, .6, '#9a6a3a', { x, y: 2.1, z: Z + 1 }), cev([x, 2.3, Z + .9], [x - .4, 3, Z + .7], .05, '#5a3a22'), cev([x, 2.3, Z + .9], [x + .4, 3, Z + .7], .05, '#5a3a22')); if (i > 3) zs.push(kugla(.15, '#ff2a2a', { x, y: 2.1, z: Z + 1.4 })); }
