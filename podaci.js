@@ -69,6 +69,21 @@ const VREDNOST_NOVCICA = 10;
 const nagrada = (mesto, tezina, novcici, krugova) =>
   ({ plasman: Math.round(PLASMAN[mesto - 1] * TEZINE[tezina].mnozi * krugova / 3), novcici: novcici * VREDNOST_NOVCICA });
 
+// Izazovi: tri su uvek aktivna, napredak se sabira kroz završene trke, a ispunjen se menja novim. id je i ključ brojača u trci.
+const IZAZOVI = [
+  { id: 'novcici', opis: 'Skupi 60 novčića', cilj: 60, nagrada: 400 }, { id: 'pogodak', opis: 'Pogodi 4 protivnika', cilj: 4, nagrada: 500 },
+  { id: 'ploca', opis: 'Pređi preko 8 turbo ploča', cilj: 8, nagrada: 400 }, { id: 'pretekao', opis: 'Osvoji 12 mesta preticanjem', cilj: 12, nagrada: 500 },
+  { id: 'pobeda', opis: 'Pobedi u 2 trke', cilj: 2, nagrada: 700 }, { id: 'postolje', opis: 'Budi među prva tri u 3 trke', cilj: 3, nagrada: 600 },
+  { id: 'cisto', opis: 'Završi trku bez udara u ogradu', cilj: 1, nagrada: 500 }, { id: 'start', opis: 'Izvedi 2 savršena starta', cilj: 2, nagrada: 400 },
+  { id: 'rekord', opis: 'Postavi novi rekord kruga', cilj: 1, nagrada: 400 }];
+const izazovPo = id => IZAZOVI.find(q => q.id === id), nagradaIzazova = (q, uradjeno) => Math.round(q.nagrada * (1 + Math.min(4, uradjeno * .1)) / 10) * 10;   // raste sa brojem ispunjenih, do pet puta
+function dopuniIzazove(S, bez = []) { while (S.izazovi.length < 3) { const l = IZAZOVI.filter(q => !bez.includes(q.id) && !S.izazovi.some(a => a.id === q.id)); S.izazovi.push({ id: l[Math.floor(Math.random() * l.length)].id, n: 0 }); } }
+function obradiIzazove(S, br) {                                  // vraća ispunjene i dodaje novac
+  const gotovi = [];
+  for (const a of S.izazovi) { const q = izazovPo(a.id); a.n = Math.min(q.cilj, a.n + (br[a.id] || 0)); if (a.n >= q.cilj) { const n = nagradaIzazova(q, S.izazova++); S.novac += n; gotovi.push({ id: a.id, opis: q.opis, nagrada: n }); } }
+  S.izazovi = S.izazovi.filter(a => a.n < izazovPo(a.id).cilj); dopuniIzazove(S, gotovi.map(g => g.id)); return gotovi;
+}
+
 // v: najveća brzina m/s, a: ubrzanje, g: držanje, b: kočenje
 const BOLIDI = [
   { id: 'vrabac', ime: 'Vrabac', klasa: 1, cena: 0, s: {v:70,a:17,g:35,b:38}, trup: 0, delovi: {nos:0,krilaP:0,krilaZ:0,bokovi:0,poklopac:0,halo:0,izduv:0,felne:0}, boje: ['#d3202f','#ffffff','#1c7a43'] },

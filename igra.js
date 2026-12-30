@@ -1,12 +1,13 @@
 // Glavna petlja: čuvanje, kamera, komande, trka na ekranu.
 const $ = i => document.getElementById(i), KLJUC = 'granpri1', TELEFON = matchMedia('(pointer: coarse)').matches;
 const S = (() => {
-  const p = { novac: 500, kola: {}, izabran: 'vrabac', ima: {}, rekordi: {}, trka: { staza: 'grad', tezina: 0, krugova: 3 },
+  const p = { novac: 500, kola: {}, izabran: 'vrabac', ima: {}, rekordi: {}, pehari: {}, izazovi: [], izazova: 0, trka: { staza: 'grad', tezina: 0, krugova: 3 },
     pod: { upravljanje: TELEFON ? 'nagib' : 'dodir', osetljivost: 1, obrni: false, autoGas: false, pomoc: true, zvuk: .9, muzika: .7, kamera: 0 } };
   try { const s = JSON.parse(localStorage.getItem(KLJUC)); if (s) return { ...p, ...s, trka: { ...p.trka, ...s.trka }, pod: { ...p.pod, ...s.pod } }; } catch {}
   return p;
 })();
 if (!S.kola.vrabac) S.kola.vrabac = pocetniIzgled(BOLIDI[0]);
+dopuniIzazove(S);
 function sacuvaj() { try { localStorage.setItem(KLJUC, JSON.stringify(S)); } catch {} }
 const bolidPo = id => BOLIDI.find(b => b.id === id), izgledSada = () => ({ ...pocetniIzgled(bolidPo(S.izabran)), ...S.kola[S.izabran] });
 const novcem = n => n.toLocaleString('sr-Latn-RS'), vreme = t => `${Math.floor(t / 60)}:${(t % 60).toFixed(2).padStart(5, '0')}`;
@@ -96,10 +97,11 @@ function pokreniTrku(stazaId, tezina, krugova) {
   const vis = T.kola.map(k => { const g = napraviBolid(k.izgled, k.bolid, k === T.igrac), o = new THREE.Mesh(new THREE.SphereGeometry(3, 20, 14), new THREE.MeshBasicMaterial({ color: '#7dffb0', transparent: true, opacity: .25, depthWrite: false })); o.scale.set(.6, .5, 1); o.position.y = .5; o.visible = false; g.add(o); g.rotation.order = 'YXZ'; sc.add(g); return { g, o, okret: 0, vel: 1, tocak: 0, nag: 0 }; });
   const inst = (geo, mat, n) => { const m = new THREE.InstancedMesh(geo, mat, n); m.frustumCulled = false; sc.add(m); return m; };
   IG = { def, P, T, sc, st, vis, kutije: inst(poklonGeo, matPredmet, T.kutije.length), novcici: inst(novcicGeo, matZlato, T.novcici.length), rakete: inst(raketaGeo, matPredmet, 8), grudve: inst(grudvaGeo, matPredmet, 24), mrlje: inst(new THREE.CircleGeometry(1.7, 20).rotateX(-PI / 2), new THREE.MeshStandardMaterial({ color: PRAZNIK ? '#a8e6ff' : '#0c0d10', roughness: .05, metalness: .4, transparent: true, opacity: .85, polygonOffset: true, polygonOffsetFactor: -2 }), 24),
-    t: 0, faza: 'uvod', svetala: 0, pali: 3.1, kh: T.igrac.h, trese: 0, kraj: 0, smer: 0, hudT: 0, sp: [0, 0], bezNagiba: false };
+    t: 0, faza: 'uvod', svetala: 0, pali: 3.1, kh: T.igrac.h, trese: 0, kraj: 0, smer: 0, hudT: 0, sp: [0, 0], bezNagiba: false, br: { zid: 0, start: 0 }, gasT: -9, gasPre: false, start: false };
   const pm = new THREE.MeshBasicMaterial({ map: strelice }); IG.pm = pm; for (const c of T.turbo) { const [x, y, z, h] = tacka(P, c.i, c.d), m = new THREE.Mesh(new THREE.PlaneGeometry(3.8, 5.5).rotateX(-PI / 2).rotateY(PI), pm); m.position.set(x, y + .06, z); m.rotation.set(-Math.atan(P.k ? (P.y[(c.i + 1) % P.N] - P.y[c.i]) / KORAK : 0), h, 0, 'YXZ'); sc.add(m); }
   scena = sc; pauza = false; document.body.className = 'uTrci' + (PRAZNIK ? ' praznik' : ''); primeniKomande(); mapica(P); hud(true);
   if (naNagib() && !nagibRadi()) { IG.bezNagiba = true; primeniKomande(); poruka(TELEFON ? nagibRazlog || 'Nagib nije uključen, voziš volanom na ekranu' : '', 6); }
+  else if (!S.savrsen) poruka('Pritisni gas tačno na zeleno', 3);
   Zvuk.muzika(false); Zvuk.trka(T); kam.clearViewOffset(); r3.compile(sc, kam);
 }
 function ocistiTrku() {
@@ -114,7 +116,10 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) { if 
 function obradi(T) {
   const m = T.igrac, blizu = k => Math.hypot(k.x - m.x, k.z - m.z) < 60;
   for (const e of T.dog) {
-    const k = e.k, moj = k === m; if (!moj && !blizu(k) && e.v !== 'kraj') continue;
+    const k = e.k, moj = k === m, br = IG.br, dodaj = (id, n = 1) => br[id] = (br[id] || 0) + n;
+    if (moj && e.v === 'zid') dodaj('zid'); if (moj && e.v === 'turbo') dodaj('ploca'); if (e.v === 'pogodak' && !moj && e.ko === m) dodaj('pogodak');
+    if (e.v === 'pretekao') { dodaj('pretekao', e.n); Zvuk.efekat('pretekao'); $('mesto').className = ''; void $('mesto').offsetWidth; $('mesto').className = 'bolje'; }
+    if (!moj && !blizu(k) && e.v !== 'kraj') continue;
     if (e.v === 'brzina' && moj) { Zvuk.efekat('menja'); if (!e.gore && k.gas < .5 && k.rpm > 9000) Zvuk.efekat('pucanj'); }
     if (e.v === 'novcic') { Zvuk.efekat('novcic'); cest.prsni(k.x, k.y + 1, k.z, 5, 4, ['#ffd84a']); }
     if (e.v === 'kutija') { cest.prsni(k.x, k.y + 1, k.z, 16, 8, SIJALICE); if (moj) Zvuk.efekat('kutija'); }
@@ -123,14 +128,16 @@ function obradi(T) {
     if (e.v === 'pogodak') { Zvuk.efekat('pogodak'); cest.prsni(k.x, k.y + .6, k.z, 22, 10, e.jako ? ['#ff9a3a', '#ffd84a', '#777'] : ['#ffffff', '#d8efff']); if (moj) { IG.trese = .6; if (!e.jako) { $('sneg').className = ''; void $('sneg').offsetWidth; $('sneg').className = 'pada'; } poruka(e.ko && e.ko !== m ? e.ko.ime + ' te je pogodio!' : 'Proklizavanje!'); } else if (e.ko === m) poruka('Pogodak: ' + k.ime); }
     if (e.v === 'grom' && moj) { IG.trese = .4; poruka('Udario te je grom!'); } if (e.v === 'odbijeno') Zvuk.efekat('odbijeno');
     if ((e.v === 'zid' || e.v === 'sudar') && (moj || e.o === m)) { Zvuk.efekat(e.v, e.j); IG.trese = Math.max(IG.trese, Math.min(.5, e.j * .03)); const s = Math.sign(k.d); cest.prsni(k.x - Math.cos(k.ht) * s, k.y + .5, k.z + Math.sin(k.ht) * s, Math.min(14, 3 + e.j), 7, ['#ffd27a', '#fff1c0', '#ff9a3a'], { a: .9 }); }
-    if (e.v === 'krug' && moj && !k.kraj) { Zvuk.efekat('krug'); poruka(k.krug === T.krugova - 1 ? 'Poslednji krug!' : 'Krug ' + (k.krug + 1) + ' od ' + T.krugova); }
+    if (e.v === 'krug' && moj && !k.kraj) { Zvuk.efekat('krug'); const r = S.rekordi[T.staza.id], q = r ? e.t - r : 0; poruka((k.krug === T.krugova - 1 ? 'Poslednji krug! ' : 'Krug ' + (k.krug + 1) + ' od ' + T.krugova + '. ') + vreme(e.t) + (r ? ` (${q < 0 ? '-' : '+'}${Math.abs(q).toFixed(2)})` : ''), 2.6); }
     if (e.v === 'kraj' && moj) zavrsi(T);
   }
   T.dog.length = 0;
 }
 function zavrsi(T) {
   const m = T.igrac, n = nagrada(m.mesto, T.tezina, m.novcici, T.krugova), st = S.rekordi[T.staza.id]; n.rekord = !st || m.najbolji < st; if (n.rekord) S.rekordi[T.staza.id] = m.najbolji;
-  S.novac += n.plasman + n.novcici; sacuvaj(); IG.nagrada = n; IG.kraj = 3.2; IG.mestoCilj = m.mesto; Zvuk.efekat('kraj'); poruka(m.mesto === 1 ? 'Pobeda!' : m.mesto + '. mesto', 3);
+  const ph = S.pehari[T.staza.id] ||= {}, br = IG.br; n.prva = m.mesto === 1 && ph[T.tezina] !== 1 ? n.plasman : 0; ph[T.tezina] = Math.min(ph[T.tezina] || 9, m.mesto);
+  Object.assign(br, { novcici: m.novcici, pobeda: +(m.mesto === 1), postolje: +(m.mesto <= 3), cisto: +!br.zid, rekord: +n.rekord });
+  S.novac += n.plasman + n.novcici + n.prva; n.izazovi = obradiIzazove(S, br); sacuvaj(); IG.nagrada = n; IG.kraj = 3.2; IG.mestoCilj = m.mesto; Zvuk.efekat('kraj'); poruka(m.mesto === 1 ? 'Pobeda!' : m.mesto + '. mesto', 3);
 }
 let porukaT = 0; function poruka(t, tr = 1.8) { if (!t) return; $('poruka').textContent = t; $('poruka').className = 'vidi'; porukaT = tr; }
 
@@ -139,11 +146,14 @@ function crtajTrku(dt) {
   const { T, vis, P, st } = IG, m = T.igrac; IG.t += dt;
   // početak: pet crvenih svetala se pale jedno po jedno, pa se gase
   if (IG.faza === 'uvod') {
-    if (IG.t > IG.pali) { if (IG.svetala < 5) { st.svetla[IG.svetala++].material.color.set('#ff1f1f'); IG.pali = IG.t + (IG.svetala < 5 ? .65 : .7 + Math.random() * .8); Zvuk.efekat('svetlo'); } else { st.svetla.forEach(s => s.material.color.set('#17b85a')); T.krece = true; T.t = 0; T.kola.forEach(k => k.krugT = 0); IG.faza = 'trka'; Zvuk.efekat('start'); poruka('Kreni!'); } }
+    if (IG.t > IG.pali) { if (IG.svetala < 5) { st.svetla[IG.svetala++].material.color.set('#ff1f1f'); IG.pali = IG.t + (IG.svetala < 5 ? .65 : .7 + Math.random() * .8); Zvuk.efekat('svetlo'); } else { st.svetla.forEach(s => s.material.color.set('#17b85a')); T.krece = true; T.t = 0; IG.zeleno = IG.t; T.kola.forEach(k => k.krugT = 0); IG.faza = 'trka'; Zvuk.efekat('start'); poruka('Kreni!'); } }
     semafor(IG.svetala, IG.faza === 'trka');
   }
   const tas = ulaz.taster, koc = ulaz.koc || tas.ArrowDown || tas.KeyS ? 1 : 0;
   if (!m.autopilot && !m.kraj) { m.zeljeniSt = smerVolana(); m.koc = koc; m.gas = koc ? 0 : ulaz.gas || tas.ArrowUp || tas.KeyW || S.pod.autoGas ? 1 : 0; m.turbo = !!(ulaz.turbo || tas.ShiftLeft || tas.ShiftRight); if (m.turbo && !koc) m.gas = 1; }
+  // savršen start: gas pritisnut u trenutku kad se upali zeleno
+  const pg = !!(ulaz.gas || tas.ArrowUp || tas.KeyW); if (pg && !IG.gasPre) IG.gasT = IG.t; IG.gasPre = pg;
+  if (T.krece && !IG.start && T.t < .5 && pg) { IG.start = true; const q = IG.gasT - IG.zeleno; if (q > -.15 && q < .35) { m.nitro = .7; IG.br.start++; S.savrsen = 1; Zvuk.efekat('turbo'); poruka('Savršen start!'); } }
   const n = stegni(Math.ceil(dt * 60 - .05), 1, 5);
   for (let i = 0; i < n; i++) { if (T.krece && S.pod.pomoc && !m.kraj && m.f > 12 && !m.vrti) { const a = ugao(m.ht - m.h); if (Math.abs(a) < .7) m.h += a * dt / n * 1.5 * Math.max(0, 1 - Math.abs(m.zeljeniSt) * 8); } korakTrke(T, dt / n); }
   obradi(T); if (!IG) return;
@@ -188,6 +198,8 @@ function hud(sve) {
   const { T } = IG, m = T.igrac; $('kmh').textContent = Math.round(Math.abs(m.f) * 3.6); const brz = m.f < -.5 ? 'R' : T.krece ? m.brz : 'N'; if ($('stepen').textContent !== '' + brz) $('stepen').textContent = brz; $('obrtaji').style.transform = `scaleX(${stegni((m.rpm - 4000) / 14500, 0, 1).toFixed(3)})`; $('obrtaji').classList.toggle('crveno', m.rpm > 17000); $('baterija').style.transform = `scaleY(${m.baterija.toFixed(3)})`;
   if (!sve && IG.t - IG.hudT < .1) return; IG.hudT = IG.t;
   $('mesto').textContent = m.mesto; $('krug').textContent = `Krug ${Math.min(T.krugova, Math.max(1, m.krug + 1))}/${T.krugova}`; $('vreme').textContent = T.krece ? vreme(m.kraj || T.t) : '0:00.00'; $('skupljeno').textContent = m.novcici; $('turbo').classList.toggle('prazan', m.baterija < .05);
+  $('koc').classList.toggle('savet', T.krece && S.pod.pomoc && !m.kraj && !m.koc && m.f > dozvoljenaBrzina(IG.P, m) + 3);
+  const raketa = T.hici.some(h => h.cilj === m), z = m.kraj ? '' : raketa ? 'Raketa iza tebe!' : m.zavetrina && m.baterija < .95 ? 'Zavetrina puni turbo' : ''; if ($('znak').textContent !== z) { $('znak').textContent = z; $('znak').className = raketa ? 'opasno' : ''; }
   if (IG.moc !== m.moc) { IG.moc = m.moc; const q = MOCI[m.moc]; $('moc').classList.toggle('ima', !!q); $('mocSlika').innerHTML = q ? q.crtez : ''; $('mocIme').textContent = q ? q.ime : ''; $('moc').style.setProperty('--b', q ? q.boja : ''); $('moc').setAttribute('aria-label', q ? 'Iskoristi: ' + q.ime : 'Nemaš moć'); }
   const { x, f, put, n } = mapaCrtez; x.clearRect(0, 0, n, n); x.lineJoin = 'round'; x.lineWidth = 13; x.strokeStyle = 'rgba(0,0,0,.45)'; x.stroke(put); x.lineWidth = 7; x.strokeStyle = '#fff'; x.stroke(put);
   for (const k of [...T.kola].sort((a, b) => (a === m) - (b === m))) { const [a, b] = f(k.x, k.z); x.beginPath(); x.arc(a, b, k === m ? 11 : 7, 0, 7); x.fillStyle = k === m ? '#e3172f' : '#1d2430'; x.fill(); x.lineWidth = 2.5; x.strokeStyle = '#fff'; x.stroke(); }

@@ -39,6 +39,7 @@ const Zvuk = (() => {
   const efekti = {
     svetlo: () => ton(440, 440, .18, 'square', .12), start: () => ton(880, 880, .6, 'square', .14),
     novcic: () => { ton(1318, 1318, .07, 'triangle', .22); ton(1976, 1976, .22, 'triangle', .22, .06); }, kutija: () => [523, 659, 784, 1046].forEach((f, i) => ton(f, f, .12, 'triangle', .18, i * .05)),
+    pretekao: () => { ton(587, 587, .08, 'triangle', .2); ton(880, 880, .16, 'triangle', .2, .07); },
     turbo: () => { sum(.8, 500, 5200, .35, 1.4); ton(120, 520, .5, 'sawtooth', .08); }, raketa: () => sum(.9, 2400, 300, .5, .9), grudva: () => sum(.18, 1400, 500, .4), mrlja: () => ton(300, 90, .3, 'sine', .4),
     stit: () => { ton(392, 784, .4, 'triangle', .2); ton(588, 1176, .4, 'sine', .12); }, grom: () => { sum(1.4, 1800, 60, .8, .5, 'lowpass'); ton(90, 30, .9, 'sawtooth', .3); }, zvezda: () => [784, 988, 1175, 1568, 1175, 1568].forEach((f, i) => ton(f, f, .12, 'square', .07, i * .08)),
     pogodak: () => { sum(.4, 900, 120, .8, .6, 'lowpass'); ton(700, 180, .6, 'sawtooth', .1); }, odbijeno: () => ton(1200, 1800, .2, 'triangle', .25), sudar: j => { sum(.16, 1600, 260, Math.min(.8, .15 + j * .04), .7, 'lowpass'); ton(130, 60, .14, 'square', Math.min(.2, j * .02)); }, zid: j => { sum(.3, 3200, 900, Math.min(.6, .12 + j * .03), 1.2); efekti.sudar(j); },
