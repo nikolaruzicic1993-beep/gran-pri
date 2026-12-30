@@ -57,7 +57,7 @@ const Zvuk = (() => {
     if (motori.length) {
     motori[0].postavi(m.rpm, m.menja > 0 ? .05 : m.gas, .5);
     const bl = T.kola.filter(k => k !== m).map(k => [Math.hypot(k.x - m.x, k.z - m.z), k]).sort((a, b) => a[0] - b[0]);
-    for (const i of [1, 2]) { const [r, k] = bl[i - 1], dx = k.x - m.x, dz = k.z - m.z, vr = ((k.vx - m.vx) * dx + (k.vz - m.vz) * dz) / (r + .1); motori[i].postavi(k.rpm, k.gas, .34 / (1 + r * r / 160), stegni((-dx * Math.cos(m.h) + dz * Math.sin(m.h)) / 14, -.8, .8), stegni(1 - vr / 340, .75, 1.3)); }
+    for (const i of [1, 2]) { if (!bl[i - 1]) break; const [r, k] = bl[i - 1], dx = k.x - m.x, dz = k.z - m.z, vr = ((k.vx - m.vx) * dx + (k.vz - m.vz) * dz) / (r + .1); motori[i].postavi(k.rpm, k.gas, .34 / (1 + r * r / 160), stegni((-dx * Math.cos(m.h) + dz * Math.sin(m.h)) / 14, -.8, .8), stegni(1 - vr / 340, .75, 1.3)); }
     }
     vetar.g.gain.setTargetAtTime(Math.min(.16, m.f * m.f / 60000), t, .1); vetar.q.frequency.setTargetAtTime(500 + m.f * 14, t, .1);
     guma.g.gain.setTargetAtTime(m.vrti > 0 ? .3 : stegni((Math.abs(m.l) - 2.6) * .07, 0, .22) + (m.koc > .5 && m.f > 25 ? .05 : 0), t, .05);

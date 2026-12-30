@@ -16,7 +16,7 @@
 <main id="meni" hidden></main>
 
 <div id="hud">
-  <div id="levoGore"><p id="mestoRed"><b id="mesto">6</b><span>/8</span></p><p id="krug">Krug 1/3</p><p id="vreme">0:00.00</p><p class="skup"><i class="nov"></i><span id="skupljeno">0</span></p></div>
+  <div id="levoGore"><p id="mestoRed"><b id="mesto">6</b><span>/8</span></p><p id="krug">Krug 1/3</p><p id="vreme">0:00.00</p><p id="najbolji"></p><p class="skup"><i class="nov"></i><span id="skupljeno">0</span></p></div>
   <div id="desnoGore"><canvas id="mapa"></canvas><div><button data-a="pauza" aria-label="Pauza"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button><button data-a="kamera" aria-label="Promeni kameru"><svg viewBox="0 0 24 24"><path d="M3 7h12v10H3zM15 11l6-3v8l-6-3"/></svg></button></div></div>
   <div id="sat"><b id="kmh">0</b><small>km/h</small><b id="stepen">N</b><i><i id="obrtaji"></i></i></div>
   <p id="znak"></p><div id="nagibomer" aria-hidden="true"><i id="mera"></i></div>
@@ -28,7 +28,7 @@
 </div>
 <div id="semafor" hidden><i></i><i></i><i></i><i></i><i></i></div>
 <div id="poruka" role="status"></div><div id="sneg"></div>
-<div id="pauza" class="preko" hidden><div class="list mali"><h2>Pauza</h2><button class="veliko" data-a="nastavi">Nastavi</button><button data-a="ispocetka">Ispočetka</button><button data-a="uMeni">Napusti trku</button></div></div>
+<div id="pauza" class="preko" hidden><div class="list mali"><h2>Pauza</h2><button class="veliko" data-a="nastavi">Nastavi</button><button data-a="ispocetka">Ispočetka</button><button id="napusti" data-a="uMeni">Napusti trku</button></div></div>
 <div id="rezultat" class="preko" hidden></div>
 
 <script src="three.min.js" onerror="document.querySelector('#ucitava b').textContent='Nema interneta. Pokušaj ponovo.'"></script>

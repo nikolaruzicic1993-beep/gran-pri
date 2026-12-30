@@ -7,21 +7,22 @@ function noviAuto(ime, bolid, izgled, bot) {
     kraj: 0, mesto: 1, tempo: 1, pomak: 0, krug: 0, krugT: 0, najbolji: 0, nagib: 0 };
 }
 
-function novaTrka({ staza, putanja, krugova, tezina, igrac, seme = 1 }) {
+function novaTrka({ staza, putanja, krugova, tezina, igrac, seme = 1, slobodno = false }) {
+  if (slobodno) { tezina = 0; krugova = Infinity; }                // bez protivnika i bez cilja, uz pomoć kao na najlakšem nivou
   const R = slucaj(seme), tz = TEZINE[tezina], S = putanja, kola = [], ig = { ...igrac };
   const imena = [...(ig.protivnici || []), ...VOZACI.slice().sort(() => R() - .5)].slice(0, 7).sort(() => R() - .5), klase = BOLIDI.filter(b => b.klasa >= tz.klasa[0] && b.klasa <= tz.klasa[1]);
-  for (let i = 0; i < 7; i++) {
+  for (let i = 0; i < (slobodno ? 0 : 7); i++) {
     const b = klase[Math.floor(R() * klase.length)], k = noviAuto(imena[i], b, izgledBota(b, R), true);
     k.vestina = tz.vestina * (1 - i * .012); k.nav = R() * 6; kola.push(k);
   }
-  const m = noviAuto(ig.ime || 'Ti', ig.bolid, ig.izgled, false); if (ig.s) m.s = ig.s; m.vestina = .9; m.nav = 0; m.najMesto = 6;
-  kola.splice(5, 0, m);                                          // igrač kreće šesti
+  const m = noviAuto(ig.ime || 'Ti', ig.bolid, ig.izgled, false); if (ig.s) m.s = ig.s; m.vestina = .9; m.nav = 0; m.najMesto = slobodno ? 1 : 6;
+  kola.splice(5, 0, m);                                          // igrač kreće šesti, a sam je prvi
   kola.forEach((k, i) => {
     const iza = 10 + i * 8; k.prog = -iza / KORAK; k.i = mod(Math.floor(k.prog), S.N);
     const d = i % 2 ? 3 : -3; k.x = S.x[k.i] - Math.cos(S.h[k.i]) * d; k.z = S.z[k.i] + Math.sin(S.h[k.i]) * d; k.h = S.h[k.i]; k.mesto = i + 1;
     lociraj(S, k); k.prog = -iza / KORAK;
   });
-  const T = { staza, S, krugova, tezina, tz, kola, igrac: m, t: 0, R, krece: false, kutije: [], novcici: [], turbo: [], hici: [], mrlje: [], dog: [] };
+  const T = { staza, S, slobodno, krugova, tezina, tz, kola, igrac: m, t: 0, R, krece: false, kutije: [], novcici: [], turbo: [], hici: [], mrlje: [], dog: [] };
   // Raspored predmeta po stazi: na svakoj četvrtini kruga kutije, pa novčići i turbo ploče između.
   const pravo = i0 => { let b = i0, m = 9; for (let j = -14; j < 15; j++) { const e = mod(i0 + j, S.N); if (e < 25 || e > S.N - 30) continue; const k = Math.abs(S.k[mod(i0 + j, S.N)]); if (k < m) { m = k; b = mod(i0 + j, S.N); } } return b; };
   for (let q = 0; q < 4; q++) {
@@ -168,6 +169,7 @@ function vozac(T, k, dt) {                                       // bot; vozi i 
 }
 
 function dajMoc(T, k) {
+  if (T.slobodno) { k.moc = T.R() < .5 ? 'nitro' : 'zvezda'; return; }      // ostale moći traže protivnika
   const u = (k.mesto - 1) / 7, te = SVE_MOCI.map(m => SANSE[m][0] * (1 - u) + SANSE[m][1] * u);
   let r = T.R() * te.reduce((a, b) => a + b); k.moc = SVE_MOCI[te.findIndex(t => (r -= t) < 0)] || 'nitro';
   k.mocT = 1 + T.R() * 4 * (1.4 - T.tz.mudrost);
