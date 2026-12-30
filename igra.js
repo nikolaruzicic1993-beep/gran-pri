@@ -36,14 +36,14 @@ const CEST = 420, cest = (() => {
 })();
 
 // ---------- komande ----------
-const ulaz = { levo: 0, desno: 0, gas: 0, koc: 0, turbo: 0, pad: 0, nagib: 0, nagibKad: 0, taster: {} };
-function dugme(id, polje) {
-  const e = $(id), p = new Set();
-  const dole = v => { v.preventDefault(); p.add(v.pointerId); try { e.setPointerCapture(v.pointerId); } catch {} ulaz[polje] = 1; e.classList.add('dole'); }, gore = v => { p.delete(v.pointerId); if (!p.size) { ulaz[polje] = 0; e.classList.remove('dole'); } };
-  e.addEventListener('pointerdown', dole); for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) e.addEventListener(n, gore);
-}
-dugme('gas', 'gas'); dugme('koc', 'koc'); dugme('turbo', 'turbo');
-$('moc').addEventListener('pointerdown', v => { v.preventDefault(); if (IG?.T.krece && !IG.T.igrac.kraj) aktiviraj(IG.T, IG.T.igrac); });
+const ulaz = { levo: 0, desno: 0, gas: 0, koc: 0, turbo: 0, pad: 0, nagib: 0, nula: 0, nagibKad: 0, taster: {} };
+// Prst može da klizi sa dugmeta na dugme. Ako je krenuo sa gasa, gas ostaje pritisnut i na turbu i na moći.
+const prsti = new Map(), DUGMAD = ['gas', 'koc', 'turbo', 'moc'];
+function osveziDugmad() { const p = [...prsti.values()], na = d => p.some(q => q.na === d); ulaz.gas = +p.some(q => q.na === 'gas' || q.odGasa && q.na !== 'koc'); ulaz.koc = +na('koc'); ulaz.turbo = +na('turbo'); for (const d of DUGMAD) $(d).classList.toggle('dole', d === 'gas' ? !!ulaz.gas : na(d)); }
+function naDugme(q, d) { if (q.na === d) return; q.na = d; if (d === 'gas') q.odGasa = true; osveziDugmad(); if (d === 'moc' && IG?.T.krece && !IG.T.igrac.kraj) aktiviraj(IG.T, IG.T.igrac); }
+for (const d of DUGMAD) $(d).addEventListener('pointerdown', v => { v.preventDefault(); try { $(d).setPointerCapture(v.pointerId); } catch {} const q = { na: '', odGasa: false }; prsti.set(v.pointerId, q); naDugme(q, d); });
+addEventListener('pointermove', v => { const q = prsti.get(v.pointerId), d = q && document.elementFromPoint(v.clientX, v.clientY)?.closest('#hud>button')?.id; if (d) naDugme(q, d); });   // između dugmadi važi poslednje
+for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) addEventListener(n, v => { if (prsti.delete(v.pointerId)) osveziDugmad(); });
 { const e = $('volan'), pom = v => { const r = e.getBoundingClientRect(); ulaz.pad = stegni((v.clientX - r.left - r.width / 2) / (r.width * .28), -1, 1); $('rucica').style.transform = `translateX(${ulaz.pad * r.width * .3}px)`; }, pusti = () => { ulaz.pad = 0; $('rucica').style.transform = ''; };
   e.addEventListener('pointerdown', v => { v.preventDefault(); try { e.setPointerCapture(v.pointerId); } catch {} pom(v); }); e.addEventListener('pointermove', v => { if (v.buttons || v.pointerType === 'touch') pom(v); }); for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) e.addEventListener(n, pusti); }
 addEventListener('keydown', e => { if (e.target.matches?.('input')) return; ulaz.taster[e.code] = 1; if (IG && ['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault(); if (!IG || e.repeat) return; if (e.code === 'Space' && IG.T.krece) aktiviraj(IG.T, IG.T.igrac); if (e.code === 'KeyC') promeniKameru(); if (e.code === 'Escape') postaviPauzu(!pauza); });
@@ -77,7 +77,7 @@ async function ukljuciNagib() {                                   // zove se iz 
 const naNagib = () => S.pod.upravljanje === 'nagib' && !(IG && IG.bezNagiba);
 function smerVolana() {
   const t = ulaz.taster, k = (t.ArrowRight || t.KeyD ? 1 : 0) - (t.ArrowLeft || t.KeyA ? 1 : 0); if (k) return k; if (!naNagib()) return Math.sign(ulaz.pad) * Math.abs(ulaz.pad);
-  const a = Math.abs(ulaz.nagib), v = stegni((a - 1.5) / (17 / S.pod.osetljivost), 0, 1); return Math.sign(ulaz.nagib) * v;
+  const n = ulaz.nagib - ulaz.nula, v = stegni((Math.abs(n) - 1.5) / (17 / S.pod.osetljivost), 0, 1); return Math.sign(n) * v;
 }
 
 // ---------- trka ----------
@@ -102,15 +102,20 @@ function pokreniTrku(stazaId, tezina, krugova) {
   scena = sc; pauza = false; document.body.className = 'uTrci' + (PRAZNIK ? ' praznik' : ''); primeniKomande(); mapica(P); hud(true);
   if (naNagib() && !nagibRadi()) { IG.bezNagiba = true; primeniKomande(); poruka(TELEFON ? nagibRazlog || 'Nagib nije uključen, voziš volanom na ekranu' : '', 6); }
   else if (!S.savrsen) poruka('Pritisni gas tačno na zeleno', 3);
+  budi(); ulaz.nula = 0;
   Zvuk.muzika(false); Zvuk.trka(T); kam.clearViewOffset(); r3.compile(sc, kam);
 }
+// Uz nagib i automatski gas niko ne dodiruje ekran, pa bi ga telefon ugasio. Sistem budnost ukida kad se igra skloni.
+let budan = null; async function budi() { try { const b = await navigator.wakeLock?.request('screen'); if (!b) return; if (!IG || pauza) return b.release(); budan?.release(); budan = b; } catch {} }
+function uspavaj() { budan?.release(); budan = null; }
 function ocistiTrku() {
+  uspavaj();
   Zvuk.prekini(); IG.vis.forEach(v => { v.g.remove(v.o); v.o.geometry.dispose(); v.o.material.dispose(); baciBolid(v.g); }); IG.sc.remove(cest.o); baciStazu(IG.st);
   for (const k of ['kutije', 'novcici', 'rakete', 'grudve', 'mrlje']) IG[k].dispose(); IG.mrlje.geometry.dispose(); IG.mrlje.material.dispose(); IG.sc.traverse(o => { if (o.material === IG.pm) o.geometry.dispose(); }); IG.pm.dispose(); IG = null;
 }
 function primeniKomande() { const b = document.body.classList; b.toggle('nagib', naNagib()); b.toggle('autogas', !!S.pod.autoGas); }
 function promeniKameru() { S.pod.kamera = (S.pod.kamera + 1) % 3; sacuvaj(); }
-function postaviPauzu(p) { if (!IG || IG.kraj) return; pauza = p; $('pauza').hidden = !p; if (p) Zvuk.prekini(); else { Zvuk.trka(IG.T); poslednji = performance.now(); } }
+function postaviPauzu(p) { if (!IG || IG.kraj) return; pauza = p; $('pauza').hidden = !p; if (p) { Zvuk.prekini(); uspavaj(); } else { budi(); Zvuk.trka(IG.T); poslednji = performance.now(); } }
 document.addEventListener('visibilitychange', () => { if (document.hidden) { if (IG && !pauza) postaviPauzu(true); Zvuk.muzika(false); } else if (!IG) Zvuk.muzika(true); });
 
 function obradi(T) {
@@ -147,6 +152,7 @@ function crtajTrku(dt) {
   // početak: pet crvenih svetala se pale jedno po jedno, pa se gase
   if (IG.faza === 'uvod') {
     if (IG.t > IG.pali) { if (IG.svetala < 5) { st.svetla[IG.svetala++].material.color.set('#ff1f1f'); IG.pali = IG.t + (IG.svetala < 5 ? .65 : .7 + Math.random() * .8); Zvuk.efekat('svetlo'); } else { st.svetla.forEach(s => s.material.color.set('#17b85a')); T.krece = true; T.t = 0; IG.zeleno = IG.t; T.kola.forEach(k => k.krugT = 0); IG.faza = 'trka'; Zvuk.efekat('start'); poruka('Kreni!'); } }
+    ulaz.nula += (stegni(ulaz.nagib, -10, 10) - ulaz.nula) * Math.min(1, dt * 4);      // dok se pale svetla, kako igrač drži telefon postaje ravno
     semafor(IG.svetala, IG.faza === 'trka');
   }
   const tas = ulaz.taster, koc = ulaz.koc || tas.ArrowDown || tas.KeyS ? 1 : 0;
@@ -195,12 +201,12 @@ let mapaCrtez; function mapica(P) {
   const put = new Path2D(); P.x.forEach((x, i) => put[i ? 'lineTo' : 'moveTo'](...f(x, P.z[i]))); put.closePath(); mapaCrtez = { x: c.getContext('2d'), f, put, n };
 }
 function hud(sve) {
-  const { T } = IG, m = T.igrac; $('kmh').textContent = Math.round(Math.abs(m.f) * 3.6); const brz = m.f < -.5 ? 'R' : T.krece ? m.brz : 'N'; if ($('stepen').textContent !== '' + brz) $('stepen').textContent = brz; $('obrtaji').style.transform = `scaleX(${stegni((m.rpm - 4000) / 14500, 0, 1).toFixed(3)})`; $('obrtaji').classList.toggle('crveno', m.rpm > 17000); $('baterija').style.transform = `scaleY(${m.baterija.toFixed(3)})`;
+  const { T } = IG, m = T.igrac; $('kmh').textContent = Math.round(Math.abs(m.f) * 3.6); const brz = m.f < -.5 ? 'R' : T.krece ? m.brz : 'N'; if ($('stepen').textContent !== '' + brz) $('stepen').textContent = brz; $('obrtaji').style.transform = `scaleX(${stegni((m.rpm - 4000) / 14500, 0, 1).toFixed(3)})`; $('obrtaji').classList.toggle('crveno', m.rpm > 17000); $('mera').style.transform = `translateX(${(m.zeljeniSt * 100).toFixed(1)}%)`; $('baterija').style.transform = `scaleX(${m.baterija.toFixed(3)})`;
   if (!sve && IG.t - IG.hudT < .1) return; IG.hudT = IG.t;
   $('mesto').textContent = m.mesto; $('krug').textContent = `Krug ${Math.min(T.krugova, Math.max(1, m.krug + 1))}/${T.krugova}`; $('vreme').textContent = T.krece ? vreme(m.kraj || T.t) : '0:00.00'; $('skupljeno').textContent = m.novcici; $('turbo').classList.toggle('prazan', m.baterija < .05);
   $('koc').classList.toggle('savet', T.krece && S.pod.pomoc && !m.kraj && !m.koc && m.f > dozvoljenaBrzina(IG.P, m) + 3);
   const raketa = T.hici.some(h => h.cilj === m), z = m.kraj ? '' : raketa ? 'Raketa iza tebe!' : m.zavetrina && m.baterija < .95 ? 'Zavetrina puni turbo' : ''; if ($('znak').textContent !== z) { $('znak').textContent = z; $('znak').className = raketa ? 'opasno' : ''; }
-  if (IG.moc !== m.moc) { IG.moc = m.moc; const q = MOCI[m.moc]; $('moc').classList.toggle('ima', !!q); $('mocSlika').innerHTML = q ? q.crtez : ''; $('mocIme').textContent = q ? q.ime : ''; $('moc').style.setProperty('--b', q ? q.boja : ''); $('moc').setAttribute('aria-label', q ? 'Iskoristi: ' + q.ime : 'Nemaš moć'); }
+  if (IG.moc !== m.moc) { IG.moc = m.moc; const q = MOCI[m.moc]; $('moc').classList.toggle('ima', !!q); $('mocSlika').innerHTML = q ? q.crtez : ''; $('mocIme').textContent = q ? q.ime : 'Moć'; $('moc').style.setProperty('--b', q ? q.boja : ''); $('moc').setAttribute('aria-label', q ? 'Iskoristi: ' + q.ime : 'Nemaš moć'); }
   const { x, f, put, n } = mapaCrtez; x.clearRect(0, 0, n, n); x.lineJoin = 'round'; x.lineWidth = 13; x.strokeStyle = 'rgba(0,0,0,.45)'; x.stroke(put); x.lineWidth = 7; x.strokeStyle = '#fff'; x.stroke(put);
   for (const k of [...T.kola].sort((a, b) => (a === m) - (b === m))) { const [a, b] = f(k.x, k.z); x.beginPath(); x.arc(a, b, k === m ? 11 : 7, 0, 7); x.fillStyle = k === m ? '#e3172f' : '#1d2430'; x.fill(); x.lineWidth = 2.5; x.strokeStyle = '#fff'; x.stroke(); }
 }
