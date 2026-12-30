@@ -87,6 +87,7 @@ function upisiVozaca(t) {
   sacuvaj(); if (t.dataset.vozac !== 'porodica') osveziBolid();
 }
 
+const spremiNagib = async () => { $('ucitava').hidden = false; if (S.pod.upravljanje === 'nagib') await ukljuciNagib(); };      // ekran učitavanja prekriva dugmad, pa drugi dodir ne pravi trku ponovo
 const AKCIJE = {
   slikaDa: () => { const pre = S.vozac.slika; S.vozac.slika = $('kadar').toDataURL('image/jpeg', .85); if (!sacuvaj()) { S.vozac.slika = pre; return poruka('Nema mesta u memoriji telefona. Slika nije sačuvana.', 4); } M.kadar = null; crtaj(); }, slikaNe: () => { M.kadar = null; crtaj(); }, slikaBrisi: () => { S.vozac.slika = ''; sacuvaj(); crtaj(); },
   porukaDa: () => { const q = $('v-poruka').value.trim(); if (!q) return; S.vozac.poruka = q; M.nacrt = ''; sacuvaj(); crtaj(); }, porukaBrisi: () => { S.vozac.poruka = ''; sacuvaj(); crtaj(); },
@@ -97,9 +98,9 @@ const AKCIJE = {
   salon: v => { M.salon = mod(M.salon + +v, BOLIDI.length); osveziBolid(); crtaj(); }, vozi: () => { S.izabran = BOLIDI[M.salon].id; sacuvaj(); crtaj(); },
   kupiBolid: () => { const b = BOLIDI[M.salon]; if (S.kola[b.id] || S.novac < b.cena) return; S.novac -= b.cena; S.kola[b.id] = svojIzgled(b); S.izabran = b.id; sacuvaj(); Zvuk.efekat('kraj'); crtaj(); },
   nadogradi: v => { const n = nivo(v), c = cenaNadogradnje(bolidPo(S.izabran), n); if (n >= NIVOA || S.novac < c) return; S.novac -= c; (S.nadogradnje[S.izabran] ||= {})[v] = n + 1; sacuvaj(); Zvuk.efekat('kupi'); crtaj(); },
-  probaj: async () => { const b = BOLIDI[M.salon]; if (S.kola[b.id] || S.probano[b.id]) return; if (S.pod.upravljanje === 'nagib') await ukljuciNagib(); S.probano[b.id] = 1; sacuvaj(); kreniTrku(b); },
+  probaj: async () => { const b = BOLIDI[M.salon]; if (S.kola[b.id] || S.probano[b.id]) return; await spremiNagib(); S.probano[b.id] = 1; sacuvaj(); kreniTrku(b); },
   upravljanje: async v => { S.pod.upravljanje = v; sacuvaj(); crtaj(); if (v === 'nagib') poruka(await ukljuciNagib() ? 'Nagib radi' : nagibRazlog, 6); },
-  kreni: async () => { sacuvaj(); if (S.pod.upravljanje === 'nagib') await ukljuciNagib(); kreniTrku(); },
+  kreni: async () => { sacuvaj(); await spremiNagib(); kreniTrku(); },
   opet: () => { $('rezultat').hidden = true; kreniTrku(); }, uMeni: () => { $('rezultat').hidden = $('pauza').hidden = true; if (IG) ocistiTrku(); pauza = false; nazadUMeni('trka'); }, uGarazu: () => { $('rezultat').hidden = true; if (IG) ocistiTrku(); nazadUMeni('garaza'); },
   nastavi: () => postaviPauzu(false), ispocetka: () => { $('pauza').hidden = true; kreniTrku(IG?.proba); }, pauza: () => postaviPauzu(true), kamera: promeniKameru,
 };
@@ -125,5 +126,5 @@ addEventListener('resize', () => { if (!IG && !pise()) crtaj(); }); document.add
 document.body.className = PRAZNIK ? 'praznik' : '';
 velicina(); idi('glavni'); $('ucitava').hidden = true; requestAnimationFrame(petlja);
 document.fonts?.load('italic 800 40px "Barlow Condensed"').then(() => { if (!IG) osveziBolid(); }, () => {});   // broj na laku traži pravi font
-(async () => { try { await navigator.serviceWorker.register('sw.js'); } catch {} })();                                  // bez njega igra radi, ali samo uz internet
+(async () => { try { if (location.hostname !== 'localhost') await navigator.serviceWorker.register('sw.js'); } catch {} })();                                  // bez njega igra radi, ali samo uz internet; na localhost-u bi krio izmene (za probu otvori 127.0.0.1)
 window.__igra = { S, get IG() { return IG; }, kadar, GAR, M, idi, ulaz, nagibIz, Zvuk, r3, crtaj, osveziBolid, kreniTrku };

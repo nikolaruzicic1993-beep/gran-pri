@@ -1,13 +1,14 @@
-// Igra radi i bez interneta: sve se čuva pri prvom otvaranju. Dok ima mreže, prednost ima nova verzija; posle 4 s čekanja uzima se sačuvana.
-importScripts('podaci.js');
-const KES = 'granpri', FAJLOVI = ['./', 'stil.css', 'three.min.js', 'podaci.js', 'putanja.js', 'voznja.js', 'bolid.js', 'staza.js', 'zvuk.js', 'igra.js', 'meni.js', 'motor-visoki-1.wav', 'motor-visoki-2.wav', 'motor-niski.wav',
+// Igra radi i bez interneta: cela verzija se preuzme odjednom, a koristi se od sledećeg otvaranja, pa se stari i novi fajlovi nikad ne mešaju.
+const VERZIJA = '3731030c30', KES = 'granpri-' + VERZIJA, PISMA = 'granpri-pisma';      // VERZIJA se menja sa svakom izmenom igre; tačnu ispisuje alati/sw-test.js
+importScripts('podaci.js?v=' + VERZIJA);
+const FAJLOVI = ['./', 'stil.css', 'three.min.js', 'podaci.js', 'putanja.js', 'voznja.js', 'bolid.js', 'staza.js', 'zvuk.js', 'igra.js', 'meni.js', 'motor-visoki-1.wav', 'motor-visoki-2.wav', 'motor-niski.wav',
   ...STAZE.flatMap(s => [`slike/${s.id}.jpg`, `slike/${s.id}-obicno.jpg`])];
-addEventListener('install', e => e.waitUntil(caches.open(KES).then(k => k.addAll(FAJLOVI)).then(() => skipWaiting())));
-addEventListener('activate', e => e.waitUntil(clients.claim()));
+addEventListener('install', e => e.waitUntil(caches.open(KES).then(k => Promise.all(FAJLOVI.map(async f => { const o = await fetch(f + '?v=' + VERZIJA, { cache: 'reload' }); if (!o.ok) throw Error(f + ' ' + o.status); await k.put(f, o); })))));
+addEventListener('activate', e => e.waitUntil(caches.keys().then(l => Promise.all(l.filter(n => n.startsWith('granpri') && n !== KES && n !== PISMA).map(n => caches.delete(n)))).then(() => clients.claim())));
 addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
-  const mreza = fetch(e.request).then(async o => { if (o.ok || o.type === 'opaque') await (await caches.open(KES)).put(e.request, o.clone()); return o; });
-  const staro = () => caches.match(e.request, { ignoreSearch: e.request.mode === 'navigate' });
-  e.respondWith(Promise.race([mreza.catch(() => null), new Promise(r => setTimeout(r, 4000))]).then(async o => o || await staro() || mreza));
-  e.waitUntil(mreza.catch(() => {}));
+  e.respondWith((async () => {
+    const svoj = new URL(e.request.url).origin === location.origin, k = await caches.open(svoj ? KES : PISMA), imam = await k.match(e.request, { ignoreSearch: svoj }); if (imam) return imam;
+    const o = await fetch(e.request); if (!svoj && o.ok) await k.put(e.request, o.clone()); return o;
+  })());
 });

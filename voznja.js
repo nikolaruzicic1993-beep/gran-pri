@@ -4,7 +4,7 @@ const SVE_MOCI = Object.keys(MOCI);
 function noviAuto(ime, bolid, izgled, bot) {
   return { ime, bolid, izgled, s: bolid.s, bot, x: 0, z: 0, y: 0, h: 0, vx: 0, vz: 0, f: 0, l: 0, i: 0, d: 0, prog: 0, st: 0, zeljeniSt: 0, gas: 0, koc: 0,
     brz: 1, rpm: 4500, menja: 0, nitro: 0, zvezda: 0, stit: 0, vrti: 0, mali: 0, klizi: 0, zavetrina: false, baterija: .5, turbo: false, turboRadi: false, moc: null, mocT: 0, novcici: 0,
-    kraj: 0, mesto: 1, tempo: 1, pomak: 0, zag: 0, krug: 0, krugT: 0, najbolji: 0, nagib: 0 };
+    kraj: 0, mesto: 1, tempo: 1, pomak: 0, krug: 0, krugT: 0, najbolji: 0, nagib: 0 };
 }
 
 function novaTrka({ staza, putanja, krugova, tezina, igrac, seme = 1 }) {
@@ -21,7 +21,7 @@ function novaTrka({ staza, putanja, krugova, tezina, igrac, seme = 1 }) {
     const d = i % 2 ? 3 : -3; k.x = S.x[k.i] - Math.cos(S.h[k.i]) * d; k.z = S.z[k.i] + Math.sin(S.h[k.i]) * d; k.h = S.h[k.i]; k.mesto = i + 1;
     lociraj(S, k); k.prog = -iza / KORAK;
   });
-  const T = { staza, S, krugova, tezina, tz, kola, igrac: m, t: 0, R, krece: false, kutije: [], novcici: [], turbo: [], hici: [], mrlje: [], dog: [], gotovo: 0 };
+  const T = { staza, S, krugova, tezina, tz, kola, igrac: m, t: 0, R, krece: false, kutije: [], novcici: [], turbo: [], hici: [], mrlje: [], dog: [] };
   // Raspored predmeta po stazi: na svakoj četvrtini kruga kutije, pa novčići i turbo ploče između.
   const pravo = i0 => { let b = i0, m = 9; for (let j = -14; j < 15; j++) { const e = mod(i0 + j, S.N); if (e < 25 || e > S.N - 30) continue; const k = Math.abs(S.k[mod(i0 + j, S.N)]); if (k < m) { m = k; b = mod(i0 + j, S.N); } } return b; };
   for (let q = 0; q < 4; q++) {
@@ -125,12 +125,15 @@ function dozvoljenaBrzina(S, k) {                                // koliko dozvo
   return vd;
 }
 
-function pomozi(T, k) {                                          // najlakši nivo: igra koči pred krivinom, a onome ko skreće pomaže da ostane na putu
-  if (T.tezina || k.f < 12 || k.vrti > 0) return;
-  const S = T.S, t = .6, i = mod(Math.round(k.prog + k.f * t / KORAK), S.N), h = S.h[i];
-  const d = -(k.x + k.vx * t - S.x[i]) * Math.cos(h) + (k.z + k.vz * t - S.z[i]) * Math.sin(h), van = Math.abs(d) - POLA + 1.5;      // gde će biti za t sekundi
-  if (van > 0 && Math.abs(k.zeljeniSt) > .05) k.zeljeniSt = stegni(k.zeljeniSt - Math.sign(d) * Math.min(.8, van / 3), -1, 1);      // bez skretanja nema pomoći, inače igra vozi sama
-  k.koc = Math.max(k.koc, stegni((k.f - dozvoljenaBrzina(S, k) - 2) / 6, 0, 1));
+function pomozi(T, k, dt) {                                      // ispravlja bolid duž puta; na najlakšem nivou i koči pred krivinom i pomaže onome ko skreće da ostane na putu
+  const a = ugao(k.ht - k.h); if (k.f < 12 || k.vrti > 0 || Math.abs(a) > Math.PI / 2) return;      // u suprotnom smeru bi gurala u ogradu
+  if (!T.tezina) {
+    const S = T.S, t = .6, i = mod(Math.round(k.prog + k.f * t / KORAK), S.N), h = S.h[i];
+    const d = -(k.x + k.vx * t - S.x[i]) * Math.cos(h) + (k.z + k.vz * t - S.z[i]) * Math.sin(h), van = Math.abs(d) - POLA + 1.5;      // gde će biti za t sekundi
+    if (van > 0 && Math.abs(k.zeljeniSt) > .05) k.zeljeniSt = stegni(k.zeljeniSt - Math.sign(d) * Math.min(.8, van / 3), -1, 1);      // bez skretanja nema pomoći, inače igra vozi sama
+    k.koc = Math.max(k.koc, stegni((k.f - dozvoljenaBrzina(S, k) - 2) / 6, 0, 1));
+  }
+  if (Math.abs(a) < .7) k.h += a * dt * 1.5 * Math.max(0, 1 - Math.abs(k.zeljeniSt) * 8);
 }
 
 function vozac(T, k, dt) {                                       // bot; vozi i igrača posle cilja

@@ -169,12 +169,12 @@ function crtajTrku(dt) {
     semafor(IG.svetala, IG.faza === 'trka');
   }
   const tas = ulaz.taster, koc = ulaz.koc || tas.ArrowDown || tas.KeyS ? 1 : 0;
-  if (!m.autopilot && !m.kraj) { m.zeljeniSt = smerVolana(); m.koc = koc; m.gas = koc ? 0 : ulaz.gas || tas.ArrowUp || tas.KeyW || S.pod.autoGas ? 1 : 0; m.turbo = !!(ulaz.turbo || tas.ShiftLeft || tas.ShiftRight); if (m.turbo && !koc) m.gas = 1; if (T.krece && S.pod.pomoc) pomozi(T, m); }
+  if (!m.autopilot && !m.kraj) { m.zeljeniSt = smerVolana(); m.koc = koc; m.gas = koc ? 0 : ulaz.gas || tas.ArrowUp || tas.KeyW || S.pod.autoGas ? 1 : 0; m.turbo = !!(ulaz.turbo || tas.ShiftLeft || tas.ShiftRight); if (m.turbo && !koc) m.gas = 1; if (T.krece && S.pod.pomoc) pomozi(T, m, dt); }
   // savršen start: gas pritisnut u trenutku kad se upali zeleno
   const pg = !!(ulaz.gas || tas.ArrowUp || tas.KeyW); if (pg && !IG.gasPre) IG.gasT = IG.t; IG.gasPre = pg;
   if (T.krece && !IG.start && T.t < .5 && pg) { IG.start = true; const q = IG.gasT - IG.zeleno; if (q > -.15 && q < .35) { m.nitro = .7; IG.br.start++; S.savrsen = 1; Zvuk.efekat('turbo'); poruka('Savršen start!'); } }
   const n = stegni(Math.ceil(dt * 60 - .05), 1, 5);
-  for (let i = 0; i < n; i++) { if (T.krece && S.pod.pomoc && !m.kraj && m.f > 12 && !m.vrti) { const a = ugao(m.ht - m.h); if (Math.abs(a) < .7) m.h += a * dt / n * 1.5 * Math.max(0, 1 - Math.abs(m.zeljeniSt) * 8); } korakTrke(T, dt / n); }
+  for (let i = 0; i < n; i++) korakTrke(T, dt / n);
   obradi(T); if (!IG) return;
   T.kola.forEach((k, i) => {
     const v = vis[i], u = v.g.userData; v.g.position.set(k.x, k.y + .02, k.z); v.okret = k.vrti > 0 ? v.okret + dt * 13 : 0; v.nag += (stegni(k.l * .012, -.06, .06) - v.nag) * dt * 8; v.g.rotation.set(-Math.atan(k.nagib) * Math.cos(k.h - k.ht), k.h + v.okret, 0);
