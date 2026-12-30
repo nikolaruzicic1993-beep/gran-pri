@@ -160,3 +160,12 @@ const MOCI = {
 };
 // Šanse po mestu: vodeći dobija odbranu, poslednji napad i brzinu.
 const SANSE = { nitro: [2,5], raketa: [0,4], grudva: [3,3], mrlja: [5,1], stit: [5,2], grom: [0,2], zvezda: [0,2.5] };
+
+const bolidPo = id => BOLIDI.find(b => b.id === id), kat = id => DELOVI.find(d => d.id === id), imeStaze = d => !PRAZNIK && d.imeInace || d.ime;
+// Šta igrač već ima: besplatno, kupljeno ili fabrički deo nekog svog bolida.
+function cena(id, v) {
+  const k = kat(id); if (k.tip === 'broj' || v === '') return 0;
+  if (k.tip === 'boja') { const i = BOJE.indexOf(v), prva = k.cenaPrve && !S.ima[id] ? k.cenaPrve : 0; if (i >= 0 && i < BESPLATNIH_BOJA || S.ima['boja:' + v] || S.ima.slobodna || Object.keys(S.kola).some(b => bolidPo(b).boje.includes(v)) || v === pocetniIzgled(BOLIDI[0])[id]) return prva; return prva + (i < 0 ? CENA_SLOBODNE : CENA_BOJE); }
+  return S.ima[id + ':' + v] || Object.keys(S.kola).some(b => bolidPo(b).delovi[id] === v) ? 0 : k.opcije[v][1];
+}
+function oznaciKupljeno(id, v) { const k = kat(id); if (k.tip === 'boja') { if (k.cenaPrve) S.ima[id] = 1; if (BOJE.includes(v)) S.ima['boja:' + v] = 1; else S.ima.slobodna = 1; } else S.ima[id + ':' + v] = 1; }

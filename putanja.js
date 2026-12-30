@@ -22,7 +22,7 @@ const krivina = (p, i, s = 2) => {
 };
 const poravnaj = p => p.map((q, i) => { const a = p[mod(i - 1, p.length)], b = p[(i + 1) % p.length]; return q.map((v, k) => v / 2 + (a[k] + b[k]) / 4); });
 
-function uzorkuj(def) {
+function obris(def) {                                             // staza bez trkačke linije, dovoljna za sličicu
   const T = def.tacke.map(([x, z, y = 0]) => [x * 10, z * 10, y * 1.6]), n = T.length;
   let p = [];
   for (let i = 0; i < n; i++) for (let j = 0; j < 20; j++) {
@@ -39,7 +39,11 @@ function uzorkuj(def) {
     S.x.push(p[i][0]); S.z.push(p[i][1]); S.y.push(p[i][2]);
     S.h.push(Math.atan2(b[0] - a[0], b[1] - a[1])); S.k.push(krivina(p, i));
   }
-  S.duz = N * KORAK;
+  S.duz = N * KORAK; return S;
+}
+
+function uzorkuj(def) {
+  const S = obris(def), N = S.N;
   // Trkačka linija: elastična traka koja se savija što manje, u granicama puta.
   let L = new Array(N).fill(0); const gr = POLA - 1.7;
   const tac = i => { i = mod(i, N); return [S.x[i] - Math.cos(S.h[i]) * L[i], S.z[i] + Math.sin(S.h[i]) * L[i]]; };

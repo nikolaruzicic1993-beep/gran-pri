@@ -1,16 +1,9 @@
 // Meniji: početak, izbor trke, garaža, salon, podešavanja, rezultati.
 const GRUPE = [['Snaga', []], ['Boje i lak', ['boja1', 'boja2', 'boja3', 'lak', 'sara', 'broj', 'nalepnice']], ['Karoserija', ['nos', 'krilaP', 'krilaZ', 'krilaBoja', 'bokovi', 'poklopac', 'halo', 'pod', 'izduv', 'ogledala', 'visina', 'zvuk']],
   ['Točkovi', ['felne', 'felneBoja', 'gume', 'gumeBoja']], ['Vozač', ['kaciga', 'kacigaBoja', 'odelo']], ['Ukrasi i svetla', ['ukrasG', 'ukrasN', 'lampice', 'neon', 'trag']]];
-const kat = id => DELOVI.find(d => d.id === id), M = { ekran: 'glavni', grupa: 0, salon: 0, proba: null };
-const PUTANJE = {}, putanjaZa = d => PUTANJE[d.id] ||= uzorkuj(d);
+const M = { ekran: 'glavni', grupa: 0, salon: 0, proba: null };
+const PUTANJE = {}, putanjaZa = d => PUTANJE[d.id] ||= obris(d);
 
-// Šta igrač već ima: besplatno, kupljeno ili fabrički deo nekog svog bolida.
-function cena(id, v) {
-  const k = kat(id); if (k.tip === 'broj' || v === '') return 0;
-  if (k.tip === 'boja') { if (k.cenaPrve && !S.ima[id]) return k.cenaPrve; const i = BOJE.indexOf(v); if (i >= 0 && i < BESPLATNIH_BOJA || S.ima['boja:' + v] || S.ima.slobodna || Object.keys(S.kola).some(b => bolidPo(b).boje.includes(v)) || v === kat(id).fabricka || v === pocetniIzgled(BOLIDI[0])[id]) return 0; return i < 0 ? CENA_SLOBODNE : CENA_BOJE; }
-  return S.ima[id + ':' + v] || Object.keys(S.kola).some(b => bolidPo(b).delovi[id] === v) ? 0 : k.opcije[v][1];
-}
-function oznaciKupljeno(id, v) { const k = kat(id); if (k.tip === 'boja') { if (k.cenaPrve) S.ima[id] = 1; if (BOJE.includes(v)) S.ima['boja:' + v] = 1; else S.ima.slobodna = 1; } else S.ima[id + ':' + v] = 1; }
 const imeOpcije = (id, v) => { const k = kat(id); return k.tip === 'boja' ? k.ime.toLowerCase() : k.opcije[v][0].toLowerCase(); };
 
 const cist = s => String(s).replace(/[&<>"]/g, z => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[z]);
@@ -47,8 +40,8 @@ const EKRANI = {
     <label class="polje" for="v-ime">Ime vozača<input id="v-ime" data-vozac="ime" maxlength="12" autocomplete="off" value="${cist(v.ime)}"></label>
     <label class="polje" for="v-broj">Omiljeni broj<input id="v-broj" data-vozac="broj" type="number" inputmode="numeric" min="1" max="99" value="${izgledSada().broj}"></label>
     <section><h4>Protiv koga se trka</h4><p>Upiši mamu, tatu, baku ili drugare. Prazna polja popunjavaju Mile Turbo i ekipa.</p><div class="porodica">${[0, 1, 2, 3, 4, 5].map(i => `<input data-vozac="porodica" data-i="${i}" maxlength="14" autocomplete="off" aria-label="Protivnik ${i + 1}" placeholder="${['Mama', 'Tata', 'Baka', 'Deka', 'Drug', 'Drugarica'][i]}" value="${cist(v.porodica[i] || '')}">`).join('')}</div></section>
-    <section><h4>Poruka iznenađenja</h4>${v.poruka ? '<p>Sačuvana je i čeka sledeću pobedu. Ovde se ne vidi, da iznenađenje ostane tajna.</p><button data-a="porukaBrisi">Napiši novu</button>' : '<p>Pojaviće se jednom, posle sledeće pobede.</p><textarea id="v-poruka" maxlength="160" rows="3" aria-label="Poruka iznenađenja"></textarea><button data-a="porukaDa">Sačuvaj poruku</button>'}</section></div></div>`; },
-  trka: () => { const t = S.trka, z = TEZINE[t.tezina]; return `<div class="ceo">${traka2('Izaberi trku')}<div class="staze">${STAZE.map(d => `<button class="staza" data-a="staza" data-v="${d.id}" aria-pressed="${d.id === t.staza}">${slicica(d)}${pehari(d.id)}<span><b>${!PRAZNIK && d.imeInace || d.ime}</b><small>${S.rekordi[d.id] ? 'Najbolji krug ' + vreme(S.rekordi[d.id]) : d.opis}</small></span></button>`).join('')}</div>
+    <section><h4>Poruka iznenađenja</h4>${v.poruka ? '<p>Sačuvana je i čeka sledeću pobedu. Ovde se ne vidi, da iznenađenje ostane tajna.</p><button data-a="porukaBrisi">Napiši novu</button>' : '<p>Pojaviće se jednom, posle sledeće pobede.</p><textarea id="v-poruka" maxlength="160" rows="3" aria-label="Poruka iznenađenja">' + cist(M.nacrt || '') + '</textarea><button data-a="porukaDa">Sačuvaj poruku</button>'}</section></div></div>`; },
+  trka: () => { const t = S.trka, z = TEZINE[t.tezina]; return `<div class="ceo">${traka2('Izaberi trku')}<div class="staze">${STAZE.map(d => `<button class="staza" data-a="staza" data-v="${d.id}" aria-pressed="${d.id === t.staza}">${slicica(d)}${pehari(d.id)}<span><b>${imeStaze(d)}</b><small>${S.rekordi[d.id] ? 'Najbolji krug ' + vreme(S.rekordi[d.id]) : d.opis}</small></span></button>`).join('')}</div>
     <footer>${biraj('Težina', TEZINE.map((q, i) => [i, q.ime]), t.tezina, 'tezina')}${biraj('Broj krugova', [[2, '2 kruga'], [3, '3 kruga'], [5, '5 krugova']], t.krugova, 'krugova')}<p>${z.opis}. Pobeda donosi <b>${novcem(nagrada(1, t.tezina, 0, t.krugova).plasman)}</b></p><button class="veliko" data-a="kreni">Kreni</button></footer></div>`; },
   garaza: () => { const k = { ...izgledSada(), ...(M.proba ? { [M.proba.id]: M.proba.v } : {}) }; return `<div class="ploca">${traka2(bolidPo(S.izabran).ime)}<div class="grupe">${GRUPE.map(([n], i) => `<button data-a="grupa" data-v="${i}" aria-pressed="${i === M.grupa}">${n}</button>`).join('')}</div><div class="delovi">${M.grupa ? GRUPE[M.grupa][1].map(id => deoHtml(kat(id), k)).join('') : NADOGRADNJE.map(nadogradnjaHtml).join('')}</div>${M.proba ? `<div class="kupi"><p>Isprobavaš: ${imeOpcije(M.proba.id, M.proba.v)}</p><button data-a="odustani">Vrati</button><button class="veliko" data-a="kupi" ${S.novac < M.proba.c ? 'disabled' : ''}>${S.novac < M.proba.c ? 'Fali ' + novcem(M.proba.c - S.novac) : 'Kupi za ' + novcem(M.proba.c)}</button></div>` : ''}</div>`; },
   salon: () => { const b = BOLIDI[M.salon], ima = S.kola[b.id], q = snaga(b, ima && S.nadogradnje[b.id] || {}), s = (n, v, a, z) => `<div class="mera"><span>${n}</span><i><i style="width:${Math.round(18 + 82 * (v - a) / (z - a))}%"></i></i></div>`; return `<div class="ploca salon">${traka2('Salon bolida')}<div class="bolid"><button data-a="salon" data-v="-1" aria-label="Prethodni bolid"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><div><h3>${b.ime}</h3><p>Klasa ${b.klasa} od 5</p></div><button data-a="salon" data-v="1" aria-label="Sledeći bolid"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div>
@@ -96,7 +89,7 @@ function upisiVozaca(t) {
 
 const AKCIJE = {
   slikaDa: () => { const pre = S.vozac.slika; S.vozac.slika = $('kadar').toDataURL('image/jpeg', .85); if (!sacuvaj()) { S.vozac.slika = pre; return poruka('Nema mesta u memoriji telefona. Slika nije sačuvana.', 4); } M.kadar = null; crtaj(); }, slikaNe: () => { M.kadar = null; crtaj(); }, slikaBrisi: () => { S.vozac.slika = ''; sacuvaj(); crtaj(); },
-  porukaDa: () => { const q = $('v-poruka').value.trim(); if (!q) return; S.vozac.poruka = q; sacuvaj(); crtaj(); }, porukaBrisi: () => { S.vozac.poruka = ''; sacuvaj(); crtaj(); },
+  porukaDa: () => { const q = $('v-poruka').value.trim(); if (!q) return; S.vozac.poruka = q; M.nacrt = ''; sacuvaj(); crtaj(); }, porukaBrisi: () => { S.vozac.poruka = ''; sacuvaj(); crtaj(); },
   procitano: () => { S.vozac.poruka = ''; sacuvaj(); rezultati(IG); },
   idi, nazad: () => idi('glavni'), staza: v => { S.trka.staza = v; sacuvaj(); crtaj(); }, tezina: v => { S.trka.tezina = +v; sacuvaj(); crtaj(); }, krugova: v => { S.trka.krugova = +v; sacuvaj(); crtaj(); },
   grupa: v => { M.grupa = +v; if (M.proba) { M.proba = null; osveziBolid(); } crtaj(); }, deo: (v, d) => probaj(d.id, kat(d.id).tip === 'boja' ? v : +v), odustani: () => { M.proba = null; osveziBolid(); crtaj(); },
@@ -122,13 +115,15 @@ function rezultati(I) {
 }
 document.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (!b || b.disabled) return; if (!['deo', 'kupi', 'kupiBolid'].includes(b.dataset.a)) Zvuk.efekat('klik'); AKCIJE[b.dataset.a]?.(b.dataset.v, b.dataset); });
 document.addEventListener('change', e => { const t = e.target; if (t.dataset.vozac) upisiVozaca(t); else if (t.id === 'slikaIn') ucitajSliku(t.files[0]); else if (t.dataset.boja) probaj(t.dataset.boja, t.value); else if (t.id === 'brojIn') probaj('broj', stegni(Math.round(+t.value) || 1, 1, 99)); else if (t.type === 'checkbox') { S.pod[t.id] = t.checked; sacuvaj(); } });
-document.addEventListener('input', e => { const t = e.target; if (t.id === 'uvecaj') { const k = M.kadar, r = +t.value / k.z, c = 180; k.x = c - (c - k.x) * r; k.y = c - (c - k.y) * r; k.z = +t.value; crtajKadar(); } else if (t.type === 'range') { S.pod[t.id] = +t.value; sacuvaj(); Zvuk.glasnoca(); } });
+document.addEventListener('input', e => { const t = e.target; if (t.id === 'v-poruka') M.nacrt = t.value; else if (t.id === 'uvecaj') { const k = M.kadar, r = +t.value / k.z, c = 180; k.x = c - (c - k.x) * r; k.y = c - (c - k.y) * r; k.z = +t.value; crtajKadar(); } else if (t.type === 'range') { S.pod[t.id] = +t.value; sacuvaj(); Zvuk.glasnoca(); } });
 document.addEventListener('pointerup', () => { Zvuk.pokreni(); if (!IG) Zvuk.muzika(true); });
-addEventListener('pointermove', e => { if (e.target.id !== 'kadar' || !M.kadar || !(e.buttons || e.pointerType === 'touch')) return; const s = 360 / e.target.clientWidth; M.kadar.x += e.movementX * s; M.kadar.y += e.movementY * s; crtajKadar(); });
+addEventListener('pointerdown', e => { if (e.target.id === 'kadar' && e.isPrimary) M.kadar.prst = [e.clientX, e.clientY]; });   // movementX ne postoji na iPhone-u pre iOS 17
+addEventListener('pointermove', e => { const k = M.kadar; if (e.target.id !== 'kadar' || !k?.prst || !e.isPrimary || !e.buttons) return; const s = 360 / e.target.clientWidth; k.x += (e.clientX - k.prst[0]) * s; k.y += (e.clientY - k.prst[1]) * s; k.prst = [e.clientX, e.clientY]; crtajKadar(); });
 const pise = () => document.activeElement?.matches('input,textarea');                    // tastatura menja veličinu, a novo crtanje bi obrisalo započeti unos
 addEventListener('resize', () => { if (!IG && !pise()) crtaj(); }); document.addEventListener('focusout', () => setTimeout(() => { if (!pise()) scrollTo(0, 0); }, 80));
 
 document.body.className = PRAZNIK ? 'praznik' : '';
 velicina(); idi('glavni'); $('ucitava').hidden = true; requestAnimationFrame(petlja);
 document.fonts?.load('italic 800 40px "Barlow Condensed"').then(() => { if (!IG) osveziBolid(); }, () => {});   // broj na laku traži pravi font
+(async () => { try { await navigator.serviceWorker.register('sw.js'); } catch {} })();                                  // bez njega igra radi, ali samo uz internet
 window.__igra = { S, get IG() { return IG; }, kadar, GAR, M, idi, ulaz, nagibIz, Zvuk, r3, crtaj, osveziBolid, kreniTrku };

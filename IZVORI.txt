@@ -3,3 +3,4 @@ Isečeni su, svedeni na stalan ton i pretvoreni u petlje.
 
 motor-visoki-1.wav, motor-visoki-2.wav: "F1practice3MelbGP2012DR066.wav", Ears68, https://freesound.org/s/150337/
 motor-niski.wav: "V8 Supercar Acceleration", FFKoenigsegg20012017, https://freesound.org/s/339137/
+three.min.js: three.js 0.160.0, licenca MIT, https://threejs.org

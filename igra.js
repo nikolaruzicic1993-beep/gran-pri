@@ -11,7 +11,7 @@ dopuniIzazove(S);
 function sacuvaj() { try { localStorage.setItem(KLJUC, JSON.stringify(S)); return true; } catch { return false; } }
 // Ime i slika deteta ostaju samo ovde, u memoriji telefona. Nikad ih ne upisivati u fajlove igre: repozitorijum je javan.
 const imeVozaca = () => S.vozac.ime, svojIzgled = b => ({ ...pocetniIzgled(b), ...(S.vozac.broj ? { broj: S.vozac.broj } : {}) });
-const bolidPo = id => BOLIDI.find(b => b.id === id), izgledSada = () => ({ ...pocetniIzgled(bolidPo(S.izabran)), ...S.kola[S.izabran] });
+const izgledSada = () => ({ ...pocetniIzgled(bolidPo(S.izabran)), ...S.kola[S.izabran] });
 const novcem = n => n.toLocaleString('sr-Latn-RS'), vreme = t => `${Math.floor(t / 60)}:${(t % 60).toFixed(2).padStart(5, '0')}`;
 
 const r3 = new THREE.WebGLRenderer({ canvas: $('platno'), antialias: true, powerPreference: 'high-performance' });
@@ -24,7 +24,7 @@ const odraz = (() => {                                            // mali studio
   p(24, 5, 0, 26, 0, '#fff', 4); p(6, 14, 26, 9, 6, '#fff3dd', 2.2); p(6, 14, -26, 9, -4, '#dbe8ff', 2.2); p(20, 3, 0, 8, 30, '#fff', 1.6);
   const g = new THREE.PMREMGenerator(r3), t = g.fromScene(s, .03).texture; g.dispose(); return t;
 })();
-let odKraja = 0, IG = null, scena, pauza = false;                 // IG je trka u toku ili null u meniju
+let IG = null, scena, pauza = false;                 // IG je trka u toku ili null u meniju
 
 // ---------- čestice ----------
 const CEST = 420, cest = (() => {
@@ -46,7 +46,7 @@ const linije = (() => {
 const MIRNO = matchMedia('(prefers-reduced-motion: reduce)');
 
 // ---------- komande ----------
-const ulaz = { levo: 0, desno: 0, gas: 0, koc: 0, turbo: 0, pad: 0, nagib: 0, nula: 0, nagibKad: 0, taster: {} };
+const ulaz = { gas: 0, koc: 0, turbo: 0, pad: 0, nagib: 0, nula: 0, nagibKad: 0, taster: {} };
 // Prst može da klizi sa dugmeta na dugme. Ako je krenuo sa gasa, gas ostaje pritisnut i na turbu i na moći.
 const prsti = new Map(), DUGMAD = ['gas', 'koc', 'turbo', 'moc'];
 function osveziDugmad() { const p = [...prsti.values()], na = d => p.some(q => q.na === d); ulaz.gas = +p.some(q => q.na === 'gas' || q.odGasa && q.na !== 'koc'); ulaz.koc = +na('koc'); ulaz.turbo = +na('turbo'); for (const d of DUGMAD) $(d).classList.toggle('dole', d === 'gas' ? !!ulaz.gas : na(d)); }
@@ -89,7 +89,7 @@ async function ukljuciNagib() {                                   // zove se iz 
 }
 const naNagib = () => S.pod.upravljanje === 'nagib' && !(IG && IG.bezNagiba);
 function smerVolana() {
-  const t = ulaz.taster, k = (t.ArrowRight || t.KeyD ? 1 : 0) - (t.ArrowLeft || t.KeyA ? 1 : 0); if (k) return k; if (!naNagib()) return Math.sign(ulaz.pad) * Math.abs(ulaz.pad);
+  const t = ulaz.taster, k = (t.ArrowRight || t.KeyD ? 1 : 0) - (t.ArrowLeft || t.KeyA ? 1 : 0); if (k) return k; if (!naNagib()) return ulaz.pad;
   const n = ulaz.nagib - ulaz.nula, v = stegni((Math.abs(n) - 1.5) / (17 / S.pod.osetljivost), 0, 1); return Math.sign(n) * v;
 }
 
@@ -106,7 +106,7 @@ const strelice = platno(64, 128, (x, w, h) => { x.fillStyle = '#ff7a00'; x.fillR
 function pokreniTrku(stazaId, tezina, krugova, proba) {               // proba: bolid iz salona, za jednu trku
   if (IG) ocistiTrku();
   const def = STAZE.find(s => s.id === stazaId), P = uzorkuj(def), T = novaTrka({ staza: def, putanja: P, krugova, tezina, igrac: { ime: imeVozaca(), protivnici: S.vozac.porodica.filter(Boolean), ...(proba ? { bolid: proba, izgled: svojIzgled(proba) } : { bolid: bolidPo(S.izabran), izgled: izgledSada(), s: snaga(bolidPo(S.izabran), S.nadogradnje[S.izabran]) }) }, seme: Date.now() % 1e6 });
-  const sc = new THREE.Scene(), st = napraviStazu(def, P); sc.add(st.g, cest.o, linije); sc.fog = st.magla; const nebo = odrazNeba(def); sc.environment = nebo.texture;
+  const sc = new THREE.Scene(), st = napraviStazu(def, P); sc.add(st.g, cest.o, linije); sc.fog = st.magla; if (merac.bezSenki) st.sunce.castShadow = false; const nebo = odrazNeba(def); sc.environment = nebo.texture;
   const vis = T.kola.map(k => { const g = napraviBolid(k.izgled, k.bolid, k === T.igrac), o = new THREE.Mesh(new THREE.SphereGeometry(3, 20, 14), new THREE.MeshBasicMaterial({ color: '#7dffb0', transparent: true, opacity: .25, depthWrite: false })); o.scale.set(.6, .5, 1); o.position.y = .5; o.visible = false; g.add(o); g.rotation.order = 'YXZ'; sc.add(g); return { g, o, okret: 0, vel: 1, tocak: 0, nag: 0 }; });
   const inst = (geo, mat, n) => { const m = new THREE.InstancedMesh(geo, mat, n); m.frustumCulled = false; sc.add(m); return m; };
   IG = { nebo, proba, def, P, T, sc, st, vis, kutije: inst(poklonGeo, matPredmet, T.kutije.length), novcici: inst(novcicGeo, matZlato, T.novcici.length), rakete: inst(raketaGeo, matPredmet, 8), grudve: inst(grudvaGeo, matPredmet, 24), tragovi: inst(new THREE.PlaneGeometry(.34, 1).rotateX(-PI / 2), new THREE.MeshBasicMaterial({ color: '#08080c', transparent: true, opacity: .3, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }), 700), tragN: 0, mrlje: inst(new THREE.CircleGeometry(1.7, 20).rotateX(-PI / 2), new THREE.MeshStandardMaterial({ color: PRAZNIK ? '#a8e6ff' : '#0c0d10', roughness: .05, metalness: .4, transparent: true, opacity: .85, polygonOffset: true, polygonOffsetFactor: -2 }), 24),
@@ -130,7 +130,7 @@ function ocistiTrku() {
 function primeniKomande() { const b = document.body.classList; b.toggle('nagib', naNagib()); b.toggle('autogas', !!S.pod.autoGas); }
 function promeniKameru() { S.pod.kamera = (S.pod.kamera + 1) % 3; sacuvaj(); }
 function postaviPauzu(p) { if (!IG || IG.kraj) return; pauza = p; $('pauza').hidden = !p; if (p) { Zvuk.prekini(); uspavaj(); } else { budi(); Zvuk.trka(IG.T); poslednji = performance.now(); } }
-document.addEventListener('visibilitychange', () => { if (document.hidden) { if (IG && !pauza) postaviPauzu(true); Zvuk.muzika(false); } else if (!IG) Zvuk.muzika(true); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { if (IG && !pauza) postaviPauzu(true); Zvuk.prekini(); Zvuk.muzika(false); } else if (!IG) Zvuk.muzika(true); });
 
 function obradi(T) {
   const m = T.igrac, blizu = k => Math.hypot(k.x - m.x, k.z - m.z) < 60;
@@ -160,7 +160,6 @@ function zavrsi(T) {
 }
 let porukaT = 0; function poruka(t, tr = 1.8) { if (!t) return; $('poruka').textContent = t; $('poruka').className = 'vidi'; porukaT = tr; }
 
-const _v = new THREE.Vector3(), _w = new THREE.Vector3();
 function crtajTrku(dt) {
   const { T, vis, P, st } = IG, m = T.igrac; IG.t += dt;
   // početak: pet crvenih svetala se pale jedno po jedno, pa se gase
@@ -266,7 +265,7 @@ function petlja(sad) {
   if (IG?.T.krece && !merac.kraj && pravi < .25) {
     merac.n++; merac.zbir += pravi; if (merac.n < 90) return; const p = merac.zbir / merac.n; merac.n = merac.zbir = 0;
     if (merac.pre && p > merac.pre * .92) { odnos = merac.odnos; velicina(); merac.kraj = true; }
-    else if (p > .0215) { Object.assign(merac, { pre: p, odnos }); if (odnos > 1) { odnos = Math.max(1, odnos - .4); velicina(); } else { IG.st.sunce.castShadow = false; merac.kraj = true; } }
+    else if (p > .0215) { Object.assign(merac, { pre: p, odnos }); if (odnos > 1) { odnos = Math.max(1, odnos - .4); velicina(); } else { IG.st.sunce.castShadow = false; merac.bezSenki = merac.kraj = true; } }
     else merac.pre = 0;
   }
 }

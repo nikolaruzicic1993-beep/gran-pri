@@ -169,7 +169,7 @@ function aktiviraj(T, k) {
   if (m === 'zvezda') { k.zvezda = 6; k.vrti = k.mali = 0; }
   if (m === 'stit') k.stit = 9;
   if (m === 'mrlja') T.mrlje.push({ p: k.prog - 1.6, d: k.d, k, t: 26 });
-  if (m === 'grom') for (const o of T.kola) if (o !== k && o.prog > k.prog && !o.kraj) { if (o.zvezda) continue; if (o.stit) o.stit = 0; else { o.mali = 3; T.dog.push({ v: 'grom', k: o }); } }
+  if (m === 'grom') for (const o of T.kola) if (o !== k && o.prog > k.prog && !o.kraj) { if (o.zvezda) continue; if (o.stit) { o.stit = 0; T.dog.push({ v: 'odbijeno', k: o }); } else { o.mali = 3; T.dog.push({ v: 'grom', k: o }); } }
   if (m === 'raketa') {
     const c = T.kola.filter(o => o !== k && !o.kraj && o.prog > k.prog).sort((a, b) => a.prog - b.prog)[0];
     T.hici.push({ tip: 'raketa', p: k.prog + .8, d: k.d, dv: 0, v: Math.max(k.f, 40) + 45, k, cilj: c, t: 5 });
@@ -181,7 +181,7 @@ function pogodi(T, o, jako, ko) {
   if (o.zvezda > 0 || o.vrti > 0) return;
   if (o.stit > 0) { o.stit = 0; T.dog.push({ v: 'odbijeno', k: o }); return; }
   if (jako) o.vrti = 1.15; else { o.vx *= .55; o.vz *= .55; o.f *= .55; }
-  o.nitro = 0; T.dog.push({ v: 'pogodak', k: o, jako, ko });
+  o.nitro = 0; T.dog.push({ v: 'pogodak', k: o, jako, ko }); return true;
 }
 
 function korakTrke(T, dt) {
@@ -214,7 +214,7 @@ function korakTrke(T, dt) {
   for (const c of T.kutije) { if (c.van > 0) c.van -= dt; else for (const k of kola) if (!k.kraj && blizu(k, c.i, c.d, 2.6, 1.9)) { c.van = 4; T.dog.push({ v: 'kutija', k, c }); if (!k.moc) dajMoc(T, k); break; } }
   for (const c of T.novcici) { if (c.van > 0) c.van -= dt; else if (!ig.kraj && blizu(ig, c.i, c.d, 2.4, 1.9)) { c.van = 12; ig.novcici++; ig.baterija = Math.min(1, ig.baterija + .05); T.dog.push({ v: 'novcic', k: ig, c }); } }
   for (const c of T.turbo) for (const k of kola) if (k.nitro < .5 && blizu(k, c.i, c.d, 3, 2.2)) { k.nitro = 1.1; T.dog.push({ v: 'turbo', k }); }
-  for (const m of T.mrlje) { m.t -= dt; for (const k of kola) if (m.t > 0 && !(k === m.k && m.t > 25) && blizu(k, m.p, m.d, 2, 1.7)) { m.t = 0; k.klizi = 1.6; pogodi(T, k, true, m.k); } }
+  for (const m of T.mrlje) { m.t -= dt; for (const k of kola) if (m.t > 0 && !(k === m.k && m.t > 25) && blizu(k, m.p, m.d, 2, 1.7)) { m.t = 0; if (pogodi(T, k, true, m.k)) k.klizi = 1.6; } }
   for (const h of T.hici) {
     h.t -= dt; h.p += h.v * dt / KORAK; h.d += h.dv * dt;
     if (h.cilj) { const r = razmak(S, h.p, h.cilj.prog); h.d += stegni(h.cilj.d - h.d, -14 * dt, 14 * dt); if (r < -6) h.cilj = null; }
