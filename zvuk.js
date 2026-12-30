@@ -1,31 +1,24 @@
-// Zvuk: V8 motor sintetizovan iz paljenja cilindara, efekti i praznična muzika. Bez snimaka.
+// Zvuk: V8 motor iz snimaka pravih bolida, a efekti i praznična muzika su sintetizovani.
 const Zvuk = (() => {
-  let c, izlaz, muzikaG, motorG, sumB, spreman = false; const REF = 6000, motori = [];
-  const TON = [ // [rezonance izduva: učestalost, pojačanje], grubost, dubina
-    { f: [[420, 7], [1250, 6], [3100, 5]], g: 2.2, b: 0 }, { f: [[210, 11], [620, 7], [1900, 2]], g: 2.8, b: 6 },
-    { f: [[700, 4], [2200, 9], [4600, 9]], g: 2.4, b: -5 }, { f: [[340, 9], [1500, 8], [3600, 7]], g: 6, b: 3 }];
-
-  // 24 ciklusa motora na 6000 obrtaja: osam paljenja po ciklusu, naizmenično dve strane, svaki cilindar malo drugačiji.
-  function petlja(sr) {
-    const cik = 120 / REF * sr, n = Math.round(cik * 24), d = new Float32Array(n), R = slucaj(8), jac = Array.from({ length: 8 }, () => .82 + R() * .36), kas = Array.from({ length: 8 }, () => (R() - .5) * .05);
-    for (let k = 0; k < 24 * 8; k++) {
-      const cil = k % 8, t0 = (k + kas[cil] + (R() - .5) * .03) * cik / 8, a = jac[cil] * (.94 + R() * .12), str = cil % 2 ? 1 : .72, dl = Math.round(cik / 8 * 3.2);
-      for (let i = 0; i < dl; i++) {
-        const t = i / sr * 1000, p = Math.exp(-t * 2.6) * Math.sin(Math.min(t * 5.2, 40)) + .42 * Math.exp(-t * 1.1) * Math.sin(t * 2.1 + .3), sum = (R() * 2 - 1) * .16 * Math.exp(-t * 2);
-        d[((Math.round(t0) + i) % n + n) % n] += a * str * (p + sum) * Math.min(1, t * 9);
-      }
-    }
-    let s = 0, m = 0; for (const v of d) s += v; s /= n; for (let i = 0; i < n; i++) { d[i] -= s; m = Math.max(m, Math.abs(d[i])); } for (let i = 0; i < n; i++) d[i] /= m;
-    return d;
-  }
-  const kriva = g => { const k = new Float32Array(1025); for (let i = 0; i < 1025; i++) { const x = i / 512 - 1; k[i] = Math.tanh(x * g + .12 * g * x * x) / Math.tanh(g); } return k; };
+  let c, izlaz, muzikaG, motorG, sumB, spreman = false; const motori = [];
+  // Snimci pravih trkačkih V8 (CC0, vidi IZVORI.txt). u: učestalost petlje, r: obrtaji u minuti po hercu.
+  const SNIMCI = [['motor-visoki-1.wav', 500, 30], ['motor-visoki-2.wav', 530, 30], ['motor-niski.wav', 62, 120]].map(([ime, u, r]) => ({ ref: u * r, bajtovi: fetch(ime).then(o => o.ok ? o.arrayBuffer() : Promise.reject(ime)) }));
+  let petlje = null, snimci; SNIMCI.forEach(q => q.bajtovi.catch(() => {}));
+  const TON = [ // [učestalost, pojačanje u dB], bas u dB, visina, hrapavost
+    { f: [], b: 2, v: 1, g: 0 }, { f: [[240, 5], [2600, -5]], b: 8, v: .86, g: 0 }, { f: [[2300, 5], [4200, 5]], b: -3, v: 1.08, g: 0 }, { f: [[900, 4]], b: 4, v: 1, g: 3 }];
+  const kriva = g => { const k = new Float32Array(1025); for (let i = 0; i < 1025; i++) k[i] = Math.tanh((i / 512 - 1) * g) / Math.tanh(g) * .35; return k; };
   function motor(x, cilj, ton) {
-    const T = TON[ton] || TON[0], b = x.createBuffer(1, Math.round(120 / REF * x.sampleRate * 24), x.sampleRate); b.copyToChannel(petlja(x.sampleRate).subarray(0, b.length), 0);
-    const s = x.createBufferSource(); s.buffer = b; s.loop = true; const w = x.createWaveShaper(); w.curve = kriva(T.g); w.oversample = '2x'; let k = s; k.connect(w); k = w;
-    for (const [f, g] of T.f) { const q = x.createBiquadFilter(); q.type = 'peaking'; q.frequency.value = f; q.gain.value = g; q.Q.value = 1.1; k.connect(q); k = q; }
-    const ls = x.createBiquadFilter(); ls.type = 'lowshelf'; ls.frequency.value = 260; ls.gain.value = T.b; const lp = x.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = .6; lp.frequency.value = 3000; const g = x.createGain(); g.gain.value = 0; const p = x.createStereoPanner ? x.createStereoPanner() : x.createGain();
-    k.connect(ls); ls.connect(lp); lp.connect(g); g.connect(p); p.connect(cilj); s.start(0, Math.random() * b.duration);
-    return { s, lp, g, p, ton, postavi(rpm, gas, jac, pan = 0, dop = 1) { const t = x.currentTime; s.playbackRate.setTargetAtTime(rpm / REF * dop, t, .018); lp.frequency.setTargetAtTime(900 + rpm * (.16 + gas * .55), t, .035); g.gain.setTargetAtTime(jac * (.42 + gas * .58) * (.55 + rpm / 18000 * .45), t, .03); if (p.pan) p.pan.setTargetAtTime(pan, t, .05); }, stani() { g.gain.setTargetAtTime(0, x.currentTime, .05); s.stop(x.currentTime + .4); } };
+    const T = TON[ton] || TON[0], ulazni = x.createGain(); let k = ulazni;
+    if (T.g) { const w = x.createWaveShaper(); w.curve = kriva(T.g); w.oversample = '2x'; k.connect(w); k = w; }
+    for (const [f, g] of T.f) { const q = x.createBiquadFilter(); q.type = 'peaking'; q.frequency.value = f; q.gain.value = g; q.Q.value = .9; k.connect(q); k = q; }
+    const ls = x.createBiquadFilter(); ls.type = 'lowshelf'; ls.frequency.value = 260; ls.gain.value = T.b; const lp = x.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = .5; lp.frequency.value = 3000; const g = x.createGain(); g.gain.value = 0; const p = x.createStereoPanner ? x.createStereoPanner() : x.createGain();
+    k.connect(ls); ls.connect(lp); lp.connect(g); g.connect(p); p.connect(cilj);
+    const gl = petlje.map(({ b, ref }) => { const s = x.createBufferSource(), j = x.createGain(); s.buffer = b; s.loop = true; j.gain.value = 0; s.connect(j); j.connect(ulazni); s.start(0, Math.random() * b.duration); return { s, j, ref }; });
+    return { postavi(rpm, gas, jac, pan = 0, dop = 1) {
+      const t = x.currentTime, u = stegni((rpm - 7000) / 4000, 0, 1) * Math.PI / 2;      // ispod 7000 niski snimak, iznad 11000 visoki
+      gl.forEach((q, i) => { q.s.playbackRate.setTargetAtTime(rpm / q.ref * dop * T.v, t, .018); q.j.gain.setTargetAtTime(i < 2 ? Math.sin(u) * .75 : Math.cos(u), t, .03); });
+      lp.frequency.setTargetAtTime(1300 + rpm * (.12 + gas * .75), t, .035); g.gain.setTargetAtTime(jac * (.4 + gas * .6) * (.6 + rpm / 18000 * .4) * 3, t, .03); if (p.pan) p.pan.setTargetAtTime(pan, t, .05);
+    }, stani() { g.gain.setTargetAtTime(0, x.currentTime, .05); gl.forEach(q => q.s.stop(x.currentTime + .4)); } };
   }
   function pokreni() {                                            // mora iz dodira, zbog iOS-a
     if (c) { if (c.state !== 'running') c.resume(); return; }
@@ -34,7 +27,8 @@ const Zvuk = (() => {
     c = new K(); izlaz = c.createDynamicsCompressor(); izlaz.threshold.value = -14; izlaz.ratio.value = 5; const m = c.createGain(); m.gain.value = .8; izlaz.connect(m); m.connect(c.destination);
     motorG = c.createGain(); motorG.connect(izlaz); muzikaG = c.createGain(); muzikaG.connect(izlaz);
     sumB = c.createBuffer(1, c.sampleRate * 2, c.sampleRate); const d = sumB.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-    c.resume(); spreman = true; glasnoca(); 
+    c.resume(); spreman = true; glasnoca();
+    snimci = Promise.all(SNIMCI.map(async q => ({ ref: q.ref, b: await new Promise((da, ne) => q.bajtovi.then(a => c.decodeAudioData(a, da, ne), ne)) }))).then(p => petlje = p, e => console.warn('Snimak motora nije učitan', e));
   }
   const glasnoca = () => { if (!spreman) return; motorG.gain.value = S.pod.zvuk; muzikaG.gain.value = S.pod.muzika * .5; };
   function ton(f0, f1, tr, vrsta = 'sine', j = .3, kad = 0, cilj) { if (!spreman || !S.pod.zvuk && !cilj) return; const t = c.currentTime + kad, o = c.createOscillator(), g = c.createGain(); o.type = vrsta; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + tr); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(j * (cilj ? 1 : S.pod.zvuk), t + .006); g.gain.exponentialRampToValueAtTime(.0008, t + tr); o.connect(g); g.connect(cilj || izlaz); o.start(t); o.stop(t + tr + .02); }
@@ -50,8 +44,9 @@ const Zvuk = (() => {
 
   // Vetar i škripa guma su stalni šum čija se jačina menja
   let vetar, guma; const stalni = (f, Q) => { const s = c.createBufferSource(), q = c.createBiquadFilter(), g = c.createGain(); s.buffer = sumB; s.loop = true; q.type = 'bandpass'; q.frequency.value = f; q.Q.value = Q; g.gain.value = 0; s.connect(q); q.connect(g); g.connect(motorG); s.start(); return { q, g, s }; };
-  function trka(T) { prekini(); if (!spreman) return; motori.push(motor(c, motorG, T.igrac.izgled.zvuk), motor(c, motorG, 0), motor(c, motorG, 3)); vetar = stalni(900, .5); guma = stalni(1900, 6); }
-  function prekini() { motori.splice(0).forEach(m => m.stani()); for (const v of [vetar, guma]) if (v) { v.g.gain.setTargetAtTime(0, c.currentTime, .05); v.s.stop(c.currentTime + .4); } vetar = guma = null; }
+  let redni = 0;                                                    // ako trka počne pre nego što se snimci učitaju, motor se uključi čim stignu
+  async function trka(T) { prekini(); if (!spreman) return; const z = redni; if (!petlje) await snimci; if (z !== redni || !petlje) return; motori.push(motor(c, motorG, T.igrac.izgled.zvuk), motor(c, motorG, 0), motor(c, motorG, 3)); vetar = stalni(900, .5); guma = stalni(1900, 6); }
+  function prekini() { redni++; motori.splice(0).forEach(m => m.stani()); for (const v of [vetar, guma]) if (v) { v.g.gain.setTargetAtTime(0, c.currentTime, .05); v.s.stop(c.currentTime + .4); } vetar = guma = null; }
   function osvezi(T) {
     if (!motori.length) return; const m = T.igrac, t = c.currentTime; if (c.state !== 'running') return;
     motori[0].postavi(m.rpm, m.menja > 0 ? .05 : m.gas, .5);
@@ -69,5 +64,5 @@ const Zvuk = (() => {
     red = []; sled = c.currentTime + .15; const lista = PRAZNIK ? ['zvoncici', 'ukrasi'] : ['tema']; let br = 0;
     sat = setInterval(() => { if (!S.pod.muzika || c.state !== 'running') { sled = c.currentTime + .1; return; } while (sled < c.currentTime + .5) { if (!red.length) red = PESME[lista[br++ % lista.length]].split(',').map(n => n.split(' ').map(Number)); const [n, d] = red.shift(), f = 523.25 * 2 ** (n / 12), k = sled - c.currentTime, tr = d * .15; ton(f, f, Math.max(.5, tr * 1.6), 'sine', .3, k, muzikaG); ton(f * 3, f * 3, .25, 'sine', .07, k, muzikaG); ton(f / 2, f / 2, tr + .2, 'triangle', .14, k, muzikaG); if (d >= 2) ton(130.8 * 2 ** ((n > 4 ? 5 : n % 4 === 0 ? 0 : 7) / 12), 130, tr, 'triangle', .16, k, muzikaG); if (PRAZNIK) for (let i = 0; i < d; i += 2) ton(6400, 6100, .06, 'triangle', .03, k + i * .15, muzikaG); sled += tr; } }, 120);
   }
-  return { pokreni, glasnoca, trka, prekini, osvezi, muzika, efekat: (n, j) => { if (spreman) efekti[n]?.(j); }, probaMotora(t) { if (!spreman) return; const m = motor(c, motorG, t); [[0, 4500, .1], [250, 9000, 1], [700, 15000, 1], [1150, 18200, 1], [1500, 11000, 0], [1900, 6000, 0]].forEach(([k, r, g]) => setTimeout(() => m.postavi(r, g, .5), k)); setTimeout(() => m.stani(), 2500); }, _motor: motor, stanje: () => c?.state };
+  return { pokreni, glasnoca, trka, prekini, osvezi, muzika, efekat: (n, j) => { if (spreman) efekti[n]?.(j); }, probaMotora(t) { if (!petlje) return; const m = motor(c, motorG, t); [[0, 4500, .1], [250, 9000, 1], [700, 15000, 1], [1150, 18200, 1], [1500, 11000, 0], [1900, 6000, 0]].forEach(([k, r, g]) => setTimeout(() => m.postavi(r, g, .5), k)); setTimeout(() => m.stani(), 2500); }, _motor: motor, get ucitano() { return !!petlje; }, stanje: () => c?.state };
 })();
