@@ -125,6 +125,14 @@ function dozvoljenaBrzina(S, k) {                                // koliko dozvo
   return vd;
 }
 
+function pomozi(T, k) {                                          // najlakši nivo: igra koči pred krivinom, a onome ko skreće pomaže da ostane na putu
+  if (T.tezina || k.f < 12 || k.vrti > 0) return;
+  const S = T.S, t = .6, i = mod(Math.round(k.prog + k.f * t / KORAK), S.N), h = S.h[i];
+  const d = -(k.x + k.vx * t - S.x[i]) * Math.cos(h) + (k.z + k.vz * t - S.z[i]) * Math.sin(h), van = Math.abs(d) - POLA + 1.5;      // gde će biti za t sekundi
+  if (van > 0 && Math.abs(k.zeljeniSt) > .05) k.zeljeniSt = stegni(k.zeljeniSt - Math.sign(d) * Math.min(.8, van / 3), -1, 1);      // bez skretanja nema pomoći, inače igra vozi sama
+  k.koc = Math.max(k.koc, stegni((k.f - dozvoljenaBrzina(S, k) - 2) / 6, 0, 1));
+}
+
 function vozac(T, k, dt) {                                       // bot; vozi i igrača posle cilja
   const S = T.S, v = Math.max(k.f, 6), L = 7 + v * .42, ci = mod(k.prog + L / KORAK, S.N), i = Math.floor(ci), j = (i + 1) % S.N;
   k.nav += dt;
@@ -143,7 +151,7 @@ function vozac(T, k, dt) {                                       // bot; vozi i 
   const d = stegni(lin + k.pomak, -POLA + 1, POLA - 1), h = S.h[i], tx = S.x[i] + (S.x[j] - S.x[i]) * (ci - i) - Math.cos(h) * d, tz = S.z[i] + (S.z[j] - S.z[i]) * (ci - i) + Math.sin(h) * d;
   const al = ugao(Math.atan2(tx - k.x, tz - k.z) - k.h), g = drzanje(k.s.g, v);
   k.zeljeniSt = stegni(-2 * Math.sin(al) / L / Math.min(1 / OKRET, g / (v * v)), -1, 1);
-  let vd = dozvoljenaBrzina(S, k);
+  let vd = dozvoljenaBrzina(S, k) * Math.min(1, k.tempo / .78);      // ko čeka igrača, sporiji je i u krivinama
   if (spor) vd = Math.min(vd, v - 2);
   k.gas = v < vd ? 1 : 0; k.koc = v > vd + 1.5 ? stegni((v - vd) / 6, .2, 1) : 0;
   const prav = k.gas && Math.abs(S.k[(k.i + 12) % S.N]) < .006; k.turbo = prav && (k.turbo ? k.baterija > .03 : k.baterija > .75 - .3 * k.vestina);
@@ -188,7 +196,7 @@ function korakTrke(T, dt) {
   T.t += dt; const S = T.S, kola = T.kola, ig = T.igrac;
   if (!T.krece) { for (const k of kola) { if (k.bot) k.gas = Math.sin(T.t * 3 + k.nav) > -.2 ? .8 : 0; k.rpm += ((4500 + k.gas * 9500) - k.rpm) * dt * 6; } return; }
   for (const k of kola) {
-    if (k.bot) { const r = (k.prog - ig.prog) * KORAK; k.tempo = stegni(T.tz.tempo * (1 - r / (r > 0 ? T.tz.cekaj : T.tz.juri)), .78, 1.07); }
+    if (k.bot) { const r = (k.prog - ig.prog) * KORAK; k.tempo = stegni(T.tz.tempo * (1 - r / (r > 0 ? T.tz.cekaj : T.tz.juri)), T.tz.najsporije, 1.07); }
     if (k.bot || k.kraj || k.autopilot) vozac(T, k, dt);
     if (k.kraj) k.gas *= .6;
     k.zavetrina = k.f > 40 && kola.some(o => { if (o === k || Math.abs(o.d - k.d) > 1.7) return false; const r = razmak(S, k.prog, o.prog); return r > 5 && r < 28; });

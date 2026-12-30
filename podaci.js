@@ -59,10 +59,10 @@ const STAZE = [
 ];
 
 const TEZINE = [
-  { ime: 'Lako', opis: 'Botovi čekaju', mnozi: 1, vestina: .74, tempo: .95, cekaj: 1100, juri: 5000, klasa: [1,1], mudrost: .35 },
-  { ime: 'Srednje', opis: 'Poštena trka', mnozi: 1.6, vestina: .84, tempo: .98, cekaj: 2200, juri: 4000, klasa: [1,2], mudrost: .6 },
-  { ime: 'Teško', opis: 'Brzi bolidi, malo grešaka', mnozi: 2.5, vestina: .92, tempo: 1, cekaj: 4500, juri: 3200, klasa: [2,4], mudrost: .85 },
-  { ime: 'Legenda', opis: 'Bez milosti', mnozi: 4, vestina: 1, tempo: 1.01, cekaj: 9000, juri: 2600, klasa: [4,5], mudrost: 1 },
+  { ime: 'Lako', opis: 'Protivnici čekaju, a igra pomaže pri kočenju i skretanju', mnozi: 1, vestina: .74, tempo: .8, najsporije: .45, cekaj: 120, juri: 500, klasa: [1,1], mudrost: .35 },
+  { ime: 'Srednje', opis: 'Poštena trka', mnozi: 1.6, vestina: .84, tempo: .98, najsporije: .78, cekaj: 2200, juri: 4000, klasa: [1,2], mudrost: .6 },
+  { ime: 'Teško', opis: 'Brzi bolidi, malo grešaka', mnozi: 2.5, vestina: .92, tempo: 1, najsporije: .78, cekaj: 4500, juri: 3200, klasa: [2,4], mudrost: .85 },
+  { ime: 'Legenda', opis: 'Bez milosti', mnozi: 4, vestina: 1, tempo: 1.01, najsporije: .78, cekaj: 9000, juri: 2600, klasa: [4,5], mudrost: 1 },
 ];
 const PLASMAN = [500, 350, 250, 170, 120, 90, 70, 50];
 const VREDNOST_NOVCICA = 10;

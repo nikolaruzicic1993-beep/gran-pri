@@ -169,7 +169,7 @@ function crtajTrku(dt) {
     semafor(IG.svetala, IG.faza === 'trka');
   }
   const tas = ulaz.taster, koc = ulaz.koc || tas.ArrowDown || tas.KeyS ? 1 : 0;
-  if (!m.autopilot && !m.kraj) { m.zeljeniSt = smerVolana(); m.koc = koc; m.gas = koc ? 0 : ulaz.gas || tas.ArrowUp || tas.KeyW || S.pod.autoGas ? 1 : 0; m.turbo = !!(ulaz.turbo || tas.ShiftLeft || tas.ShiftRight); if (m.turbo && !koc) m.gas = 1; }
+  if (!m.autopilot && !m.kraj) { m.zeljeniSt = smerVolana(); m.koc = koc; m.gas = koc ? 0 : ulaz.gas || tas.ArrowUp || tas.KeyW || S.pod.autoGas ? 1 : 0; m.turbo = !!(ulaz.turbo || tas.ShiftLeft || tas.ShiftRight); if (m.turbo && !koc) m.gas = 1; if (T.krece && S.pod.pomoc) pomozi(T, m); }
   // savršen start: gas pritisnut u trenutku kad se upali zeleno
   const pg = !!(ulaz.gas || tas.ArrowUp || tas.KeyW); if (pg && !IG.gasPre) IG.gasT = IG.t; IG.gasPre = pg;
   if (T.krece && !IG.start && T.t < .5 && pg) { IG.start = true; const q = IG.gasT - IG.zeleno; if (q > -.15 && q < .35) { m.nitro = .7; IG.br.start++; S.savrsen = 1; Zvuk.efekat('turbo'); poruka('Savršen start!'); } }
