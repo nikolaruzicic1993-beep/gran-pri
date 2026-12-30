@@ -9,12 +9,12 @@ function noviAuto(ime, bolid, izgled, bot) {
 
 function novaTrka({ staza, putanja, krugova, tezina, igrac, seme = 1 }) {
   const R = slucaj(seme), tz = TEZINE[tezina], S = putanja, kola = [], ig = { ...igrac };
-  const imena = VOZACI.slice().sort(() => R() - .5), klase = BOLIDI.filter(b => b.klasa >= tz.klasa[0] && b.klasa <= tz.klasa[1]);
+  const imena = [...(ig.protivnici || []), ...VOZACI.slice().sort(() => R() - .5)].slice(0, 7).sort(() => R() - .5), klase = BOLIDI.filter(b => b.klasa >= tz.klasa[0] && b.klasa <= tz.klasa[1]);
   for (let i = 0; i < 7; i++) {
     const b = klase[Math.floor(R() * klase.length)], k = noviAuto(imena[i], b, izgledBota(b, R), true);
     k.vestina = tz.vestina * (1 - i * .012); k.nav = R() * 6; kola.push(k);
   }
-  const m = noviAuto('Ti', ig.bolid, ig.izgled, false); if (ig.s) m.s = ig.s; m.vestina = .9; m.nav = 0; m.najMesto = 6;
+  const m = noviAuto(ig.ime || 'Ti', ig.bolid, ig.izgled, false); if (ig.s) m.s = ig.s; m.vestina = .9; m.nav = 0; m.najMesto = 6;
   kola.splice(5, 0, m);                                          // igrač kreće šesti
   kola.forEach((k, i) => {
     const iza = 10 + i * 8; k.prog = -iza / KORAK; k.i = mod(Math.floor(k.prog), S.N);

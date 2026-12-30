@@ -112,7 +112,7 @@ function tocak(k, sirina) {
 }
 
 // Šara na laku: u po dužini (zadnji kraj levo), v oko trupa (sredina slike je vrh).
-function slikaLaka(k, W) {
+function slikaLaka(k, W, ime) {
   const c = document.createElement('canvas'); c.width = W; c.height = W / 2; const x = c.getContext('2d'), H = W / 2, [a, b, t] = [k.boja1, k.boja2, k.boja3], R = slucaj(k.broj * 7 + 3), u = p => p * W, v = p => p * H;
   x.fillStyle = a; x.fillRect(0, 0, W, H);
   const pol = f => { f(); x.save(); x.translate(0, H); x.scale(1, -1); f(); x.restore(); };       // isto levo i desno
@@ -140,7 +140,7 @@ function slikaLaka(k, W) {
     x.fillText(tekst, 0, W * vel * .04); x.restore();
   };
   pisi(k.broj, .78, .5, .052, -PI / 2, 0, true);
-  for (const [r, o] of [[.265, PI], [.735, 0]]) { pisi(k.broj, .51, r, .06, o, .6); if (k.nalepnice) pisi(DELOVI.find(d => d.id === 'nalepnice').opcije[k.nalepnice][0].toUpperCase(), .35, r, .032, o, .62); }
+  for (const [r, o] of [[.265, PI], [.735, 0]]) { pisi(k.broj, .51, r, .06, o, .6); if (k.nalepnice) pisi(DELOVI.find(d => d.id === 'nalepnice').opcije[k.nalepnice][0].toUpperCase(), .35, r, .032, o, .62); else if (ime) pisi(ime.toUpperCase(), .345, r, Math.min(.05, .27 / ime.length), o, .62); }
   const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 4; return tx;
 }
 
@@ -241,12 +241,16 @@ function napraviBolid(k, bolid, fino) {
   // sklapanje
   const g = new THREE.Group(), kos = new THREE.Group(); g.add(kos); kos.position.y = dy;
   const dodaj = (l, m) => { if (!l.length) return; const o = new THREE.Mesh(spoji(l), m); o.castShadow = m !== matStaklo && m !== matSvetli; kos.add(o); return o; };
-  dodaj(A, lakMaterijal(k, fino, { map: slikaLaka(k, fino ? 1024 : 512) })); dodaj(V, lakMaterijal(k, fino, { vertexColors: true, side: THREE.DoubleSide })); dodaj(M, matObican); dodaj(S, matSvetli); dodaj(G, matStaklo);
+  dodaj(A, lakMaterijal(k, fino, { map: slikaLaka(k, fino ? 1024 : 512, fino && imeVozaca()) })); dodaj(V, lakMaterijal(k, fino, { vertexColors: true, side: THREE.DoubleSide })); dodaj(M, matObican); dodaj(S, matSvetli); dodaj(G, matStaklo);
   const svetlo = new THREE.Mesh(new THREE.BoxGeometry(.14, .1, .04), new THREE.MeshBasicMaterial({ color: '#ff1a1a' })); svetlo.position.set(0, .34, -2.38); kos.add(svetlo);
   const tockovi = [], gp = spoji(tocak(k, 1)), gz = spoji(tocak(k, 1.2));
   for (const [x, z, prednji] of [[.86, 1.75, 1], [-.86, 1.75, 1], [.83, -1.62, 0], [-.83, -1.62, 0]]) {
     const nosac = new THREE.Group(), v = new THREE.Group(), m = new THREE.Mesh(prednji ? gp : gz, matObican); m.castShadow = true;
     if (x < 0) m.rotation.y = PI; v.add(m); nosac.add(v); nosac.position.set(x, .37, z); g.add(nosac); tockovi.push({ nosac, v, prednji });
+  }
+  if (fino && imeVozaca() && k.krilaZ < 7) {                       // ime na zadnjem krilu, da ga vozač vidi celu trku
+    const c = document.createElement('canvas'), x = c.getContext('2d'); c.width = 512; c.height = 96; x.fillStyle = k.boja1; x.fillRect(0, 0, 512, 96); x.font = 'italic 800 84px "Barlow Condensed",sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineWidth = 12; x.strokeStyle = 'rgba(0,0,0,.6)'; x.strokeText(imeVozaca().toUpperCase(), 256, 53, 480); x.fillStyle = '#fff'; x.fillText(imeVozaca().toUpperCase(), 256, 53, 480);
+    const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 4; const o = new THREE.Mesh(new THREE.PlaneGeometry(1.28, .24).rotateY(PI), new THREE.MeshBasicMaterial({ map: tx, color: '#e8e8e8' })); o.position.set(0, k.krilaZ === 1 ? .64 : .74, -2.6); kos.add(o);
   }
   // tamna mrlja ispod poda, da bolid ne lebdi kad nema oštrog sunca
   const dno = new THREE.Mesh(new THREE.PlaneGeometry(2.9, 6.3).rotateX(-PI / 2), new THREE.MeshBasicMaterial({ map: mekKrug(), color: '#000', transparent: true, opacity: .72, depthWrite: false, fog: false, polygonOffset: true, polygonOffsetFactor: -3 })); dno.position.y = .03; g.add(dno);

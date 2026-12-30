@@ -1,14 +1,16 @@
 // Glavna petlja: čuvanje, kamera, komande, trka na ekranu.
 const $ = i => document.getElementById(i), KLJUC = 'granpri1', TELEFON = matchMedia('(pointer: coarse)').matches;
 const S = (() => {
-  const p = { novac: 500, kola: {}, izabran: 'vrabac', ima: {}, rekordi: {}, pehari: {}, izazovi: [], izazova: 0, nadogradnje: {}, probano: {}, trka: { staza: 'grad', tezina: 0, krugova: 3 },
+  const p = { novac: 500, kola: {}, izabran: 'vrabac', ima: {}, rekordi: {}, pehari: {}, izazovi: [], izazova: 0, nadogradnje: {}, probano: {}, vozac: { ime: '', broj: 0, slika: '', porodica: [], poruka: '' }, trka: { staza: 'grad', tezina: 0, krugova: 3 },
     pod: { upravljanje: TELEFON ? 'nagib' : 'dodir', osetljivost: 1, obrni: false, autoGas: false, pomoc: true, zvuk: .9, muzika: .7, kamera: 0 } };
   try { const s = JSON.parse(localStorage.getItem(KLJUC)); if (s) return { ...p, ...s, trka: { ...p.trka, ...s.trka }, pod: { ...p.pod, ...s.pod } }; } catch {}
   return p;
 })();
 if (!S.kola.vrabac) S.kola.vrabac = pocetniIzgled(BOLIDI[0]);
 dopuniIzazove(S);
-function sacuvaj() { try { localStorage.setItem(KLJUC, JSON.stringify(S)); } catch {} }
+function sacuvaj() { try { localStorage.setItem(KLJUC, JSON.stringify(S)); return true; } catch { return false; } }
+// Ime i slika deteta ostaju samo ovde, u memoriji telefona. Nikad ih ne upisivati u fajlove igre: repozitorijum je javan.
+const imeVozaca = () => S.vozac.ime, svojIzgled = b => ({ ...pocetniIzgled(b), ...(S.vozac.broj ? { broj: S.vozac.broj } : {}) });
 const bolidPo = id => BOLIDI.find(b => b.id === id), izgledSada = () => ({ ...pocetniIzgled(bolidPo(S.izabran)), ...S.kola[S.izabran] });
 const novcem = n => n.toLocaleString('sr-Latn-RS'), vreme = t => `${Math.floor(t / 60)}:${(t % 60).toFixed(2).padStart(5, '0')}`;
 
@@ -54,11 +56,11 @@ addEventListener('pointermove', v => { const q = prsti.get(v.pointerId), d = q &
 for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) addEventListener(n, v => { if (prsti.delete(v.pointerId)) osveziDugmad(); });
 { const e = $('volan'), pom = v => { const r = e.getBoundingClientRect(); ulaz.pad = stegni((v.clientX - r.left - r.width / 2) / (r.width * .28), -1, 1); $('rucica').style.transform = `translateX(${ulaz.pad * r.width * .3}px)`; }, pusti = () => { ulaz.pad = 0; $('rucica').style.transform = ''; };
   e.addEventListener('pointerdown', v => { v.preventDefault(); try { e.setPointerCapture(v.pointerId); } catch {} pom(v); }); e.addEventListener('pointermove', v => { if (v.buttons || v.pointerType === 'touch') pom(v); }); for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) e.addEventListener(n, pusti); }
-addEventListener('keydown', e => { if (e.target.matches?.('input')) return; ulaz.taster[e.code] = 1; if (IG && ['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault(); if (!IG || e.repeat) return; if (e.code === 'Space' && IG.T.krece) aktiviraj(IG.T, IG.T.igrac); if (e.code === 'KeyC') promeniKameru(); if (e.code === 'Escape') postaviPauzu(!pauza); });
+addEventListener('keydown', e => { if (e.target.matches?.('input,textarea')) return; ulaz.taster[e.code] = 1; if (IG && ['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault(); if (!IG || e.repeat) return; if (e.code === 'Space' && IG.T.krece) aktiviraj(IG.T, IG.T.igrac); if (e.code === 'KeyC') promeniKameru(); if (e.code === 'Escape') postaviPauzu(!pauza); });
 addEventListener('keyup', e => { ulaz.taster[e.code] = 0; }); addEventListener('blur', () => { ulaz.taster = {}; });
 // iPhone na dug pritisak bira tekst i kad je user-select isključen; zaustavlja ga samo touchstart. Dugmad za pauzu i kameru traže klik.
 document.addEventListener('touchstart', e => { if (IG && e.target.closest('#hud,#platno') && !e.target.closest('[data-a]')) e.preventDefault(); }, { passive: false });
-document.addEventListener('selectstart', e => { if (!e.target.closest?.('input')) e.preventDefault(); });
+document.addEventListener('selectstart', e => { if (!e.target.closest?.('input,textarea')) e.preventDefault(); });
 for (const n of ['contextmenu', 'gesturestart', 'dblclick']) document.addEventListener(n, e => e.preventDefault());
 
 // Nagib: koliko je desna ivica ekrana niža od leve. Radi u oba položaja telefona i bez obzira na to koliko je zavaljen.
@@ -103,7 +105,7 @@ const strelice = platno(64, 128, (x, w, h) => { x.fillStyle = '#ff7a00'; x.fillR
 
 function pokreniTrku(stazaId, tezina, krugova, proba) {               // proba: bolid iz salona, za jednu trku
   if (IG) ocistiTrku();
-  const def = STAZE.find(s => s.id === stazaId), P = uzorkuj(def), T = novaTrka({ staza: def, putanja: P, krugova, tezina, igrac: proba ? { bolid: proba, izgled: pocetniIzgled(proba) } : { bolid: bolidPo(S.izabran), izgled: izgledSada(), s: snaga(bolidPo(S.izabran), S.nadogradnje[S.izabran]) }, seme: Date.now() % 1e6 });
+  const def = STAZE.find(s => s.id === stazaId), P = uzorkuj(def), T = novaTrka({ staza: def, putanja: P, krugova, tezina, igrac: { ime: imeVozaca(), protivnici: S.vozac.porodica.filter(Boolean), ...(proba ? { bolid: proba, izgled: svojIzgled(proba) } : { bolid: bolidPo(S.izabran), izgled: izgledSada(), s: snaga(bolidPo(S.izabran), S.nadogradnje[S.izabran]) }) }, seme: Date.now() % 1e6 });
   const sc = new THREE.Scene(), st = napraviStazu(def, P); sc.add(st.g, cest.o, linije); sc.fog = st.magla; const nebo = odrazNeba(def); sc.environment = nebo.texture;
   const vis = T.kola.map(k => { const g = napraviBolid(k.izgled, k.bolid, k === T.igrac), o = new THREE.Mesh(new THREE.SphereGeometry(3, 20, 14), new THREE.MeshBasicMaterial({ color: '#7dffb0', transparent: true, opacity: .25, depthWrite: false })); o.scale.set(.6, .5, 1); o.position.y = .5; o.visible = false; g.add(o); g.rotation.order = 'YXZ'; sc.add(g); return { g, o, okret: 0, vel: 1, tocak: 0, nag: 0 }; });
   const inst = (geo, mat, n) => { const m = new THREE.InstancedMesh(geo, mat, n); m.frustumCulled = false; sc.add(m); return m; };
@@ -142,7 +144,7 @@ function obradi(T) {
     if (e.v === 'kutija') { cest.prsni(k.x, k.y + 1, k.z, 16, 8, SIJALICE); if (moj) Zvuk.efekat('kutija'); }
     if (e.v === 'moc') { Zvuk.efekat({ nitro: 'turbo' }[e.m] || e.m); if (!moj && e.m === 'grom' && k.prog < m.prog) poruka(k.ime + ' baca grom!'); }
     if (e.v === 'turbo' && moj) Zvuk.efekat('turbo');
-    if (e.v === 'pogodak') { Zvuk.efekat('pogodak'); cest.prsni(k.x, k.y + .6, k.z, 22, 10, e.jako ? ['#ff9a3a', '#ffd84a', '#777'] : ['#ffffff', '#d8efff']); if (moj) { IG.trese = .6; if (!e.jako) { $('sneg').className = ''; void $('sneg').offsetWidth; $('sneg').className = 'pada'; } poruka(e.ko && e.ko !== m ? e.ko.ime + ' te je pogodio!' : 'Proklizavanje!'); } else if (e.ko === m) poruka('Pogodak: ' + k.ime); }
+    if (e.v === 'pogodak') { Zvuk.efekat('pogodak'); cest.prsni(k.x, k.y + .6, k.z, 22, 10, e.jako ? ['#ff9a3a', '#ffd84a', '#777'] : ['#ffffff', '#d8efff']); if (moj) { IG.trese = .6; if (!e.jako) { $('sneg').className = ''; void $('sneg').offsetWidth; $('sneg').className = 'pada'; } poruka(e.ko && e.ko !== m ? 'Pogađa te ' + e.ko.ime + '!' : 'Proklizavanje!'); } else if (e.ko === m) poruka('Pogodak: ' + k.ime); }
     if (e.v === 'grom' && moj) { IG.trese = .4; poruka('Udario te je grom!'); } if (e.v === 'odbijeno') Zvuk.efekat('odbijeno');
     if ((e.v === 'zid' || e.v === 'sudar') && (moj || e.o === m)) { Zvuk.efekat(e.v, e.j); IG.trese = Math.max(IG.trese, Math.min(.5, e.j * .03)); const s = Math.sign(k.d); cest.prsni(k.x - Math.cos(k.ht) * s, k.y + .5, k.z + Math.sin(k.ht) * s, Math.min(14, 3 + e.j), 7, ['#ffd27a', '#fff1c0', '#ff9a3a'], { a: .9 }); }
     if (e.v === 'krug' && moj && !k.kraj) { Zvuk.efekat('krug'); const r = S.rekordi[T.staza.id], q = r ? e.t - r : 0; poruka((k.krug === T.krugova - 1 ? 'Poslednji krug! ' : 'Krug ' + (k.krug + 1) + ' od ' + T.krugova + '. ') + vreme(e.t) + (r ? ` (${q < 0 ? '-' : '+'}${Math.abs(q).toFixed(2)})` : ''), 2.6); }
@@ -154,7 +156,7 @@ function zavrsi(T) {
   const m = T.igrac, n = nagrada(m.mesto, T.tezina, m.novcici, T.krugova), st = S.rekordi[T.staza.id]; n.rekord = !st || m.najbolji < st; if (n.rekord) S.rekordi[T.staza.id] = m.najbolji;
   const ph = S.pehari[T.staza.id] ||= {}, br = IG.br; n.prva = m.mesto === 1 && ph[T.tezina] !== 1 ? n.plasman : 0; ph[T.tezina] = Math.min(ph[T.tezina] || 9, m.mesto);
   Object.assign(br, { novcici: m.novcici, pobeda: +(m.mesto === 1), postolje: +(m.mesto <= 3), cisto: +!br.zid, rekord: +n.rekord });
-  S.novac += n.plasman + n.novcici + n.prva; n.izazovi = obradiIzazove(S, br); sacuvaj(); IG.nagrada = n; IG.kraj = 3.2; IG.mestoCilj = m.mesto; Zvuk.efekat('kraj'); poruka(m.mesto === 1 ? 'Pobeda!' : m.mesto + '. mesto', 3);
+  S.novac += n.plasman + n.novcici + n.prva; n.izazovi = obradiIzazove(S, br); sacuvaj(); IG.nagrada = n; IG.kraj = 3.2; IG.mestoCilj = m.mesto; Zvuk.efekat('kraj'); poruka(m.mesto === 1 ? imeVozaca() ? imeVozaca() + ' pobeđuje!' : 'Pobeda!' : m.mesto + '. mesto', 3);
 }
 let porukaT = 0; function poruka(t, tr = 1.8) { if (!t) return; $('poruka').textContent = t; $('poruka').className = 'vidi'; porukaT = tr; }
 
