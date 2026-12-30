@@ -1,0 +1,223 @@
+// Simulacija trke: fizika, botovi, moći. Bez crtanja. Smer h=0 gleda ka +z, desno je -x.
+const SVE_MOCI = Object.keys(MOCI);
+
+function noviAuto(ime, bolid, izgled, bot) {
+  return { ime, bolid, izgled, s: bolid.s, bot, x: 0, z: 0, y: 0, h: 0, vx: 0, vz: 0, f: 0, l: 0, i: 0, d: 0, prog: 0, st: 0, zeljeniSt: 0, gas: 0, koc: 0,
+    brz: 1, rpm: 4500, menja: 0, nitro: 0, zvezda: 0, stit: 0, vrti: 0, mali: 0, klizi: 0, zavetrina: false, baterija: .5, turbo: false, turboRadi: false, moc: null, mocT: 0, novcici: 0,
+    kraj: 0, mesto: 1, tempo: 1, pomak: 0, zag: 0, krug: 0, krugT: 0, najbolji: 0, nagib: 0 };
+}
+
+function novaTrka({ staza, putanja, krugova, tezina, igrac, seme = 1 }) {
+  const R = slucaj(seme), tz = TEZINE[tezina], S = putanja, kola = [], ig = { ...igrac };
+  const imena = VOZACI.slice().sort(() => R() - .5), klase = BOLIDI.filter(b => b.klasa >= tz.klasa[0] && b.klasa <= tz.klasa[1]);
+  for (let i = 0; i < 7; i++) {
+    const b = klase[Math.floor(R() * klase.length)], k = noviAuto(imena[i], b, izgledBota(b, R), true);
+    k.vestina = tz.vestina * (1 - i * .012); k.nav = R() * 6; kola.push(k);
+  }
+  const m = noviAuto('Ti', ig.bolid, ig.izgled, false); m.vestina = .9; m.nav = 0;
+  kola.splice(5, 0, m);                                          // igrač kreće šesti
+  kola.forEach((k, i) => {
+    const iza = 10 + i * 8; k.prog = -iza / KORAK; k.i = mod(Math.floor(k.prog), S.N);
+    const d = i % 2 ? 3 : -3; k.x = S.x[k.i] - Math.cos(S.h[k.i]) * d; k.z = S.z[k.i] + Math.sin(S.h[k.i]) * d; k.h = S.h[k.i]; k.mesto = i + 1;
+    lociraj(S, k); k.prog = -iza / KORAK;
+  });
+  const T = { staza, S, krugova, tezina, tz, kola, igrac: m, t: 0, R, krece: false, kutije: [], novcici: [], turbo: [], hici: [], mrlje: [], dog: [], gotovo: 0 };
+  // Raspored predmeta po stazi: na svakoj četvrtini kruga kutije, pa novčići i turbo ploče između.
+  const pravo = i0 => { let b = i0, m = 9; for (let j = -14; j < 15; j++) { const e = mod(i0 + j, S.N); if (e < 25 || e > S.N - 30) continue; const k = Math.abs(S.k[mod(i0 + j, S.N)]); if (k < m) { m = k; b = mod(i0 + j, S.N); } } return b; };
+  for (let q = 0; q < 4; q++) {
+    const i = pravo(Math.floor(S.N * (q + .45) / 4)); for (const d of [-5, -1.7, 1.7, 5]) T.kutije.push({ i, d, van: 0 });
+    T.turbo.push({ i: pravo(Math.floor(S.N * (q + .85) / 4)), d: (R() - .5) * 8 });
+  }
+  for (let q = 0; q < 9; q++) {
+    const i = Math.floor(S.N * (q + .3) / 9), s = R() < .5 ? -1 : 1, uz = R() < .5;
+    for (let j = 0; j < 6; j++) { const e = mod(i + j * 2, S.N); T.novcici.push({ i: e, d: uz ? stegni(S.linija[e], -5.5, 5.5) : s * 3.5, van: 0 }); }
+  }
+  return T;
+}
+
+function izgledBota(b, R) {
+  const c = () => BOJE[Math.floor(R() * BOJE.length)], o = n => Math.floor(R() * n), k = pocetniIzgled(b);
+  Object.assign(k, { boja1: c(), boja2: c(), boja3: c(), lak: [0, 0, 1, 3, 4][o(5)], sara: o(14), broj: 2 + o(97), nalepnice: o(6), felne: o(9), gume: o(3), kaciga: o(4), kacigaBoja: c(), krilaBoja: c() });
+  if (PRAZNIK) { k.ukrasG = [0, 0, 2, 3, 4, 5, 6][o(7)]; k.ukrasN = [0, 0, 1, 2][o(4)]; k.lampice = o(3); }
+  return k;
+}
+
+function lociraj(S, k) {
+  const N = S.N, r = i => (k.x - S.x[i]) ** 2 + (k.z - S.z[i]) ** 2;
+  let i = k.i, b = r(i);
+  for (let n = 0; n < 30; n++) { const a = r((i + 1) % N), c = r(mod(i - 1, N)); if (a < b) { i = (i + 1) % N; b = a; } else if (c < b) { i = mod(i - 1, N); b = c; } else break; }
+  let sn = Math.sin(S.h[i]), cs = Math.cos(S.h[i]), t = ((k.x - S.x[i]) * sn + (k.z - S.z[i]) * cs) / KORAK;
+  if (t < 0) { i = mod(i - 1, N); t += 1; }
+  t = stegni(t, 0, 1); const j = (i + 1) % N, h = S.h[i] + ugao(S.h[j] - S.h[i]) * t;
+  sn = Math.sin(h); cs = Math.cos(h);
+  k.d = -(k.x - S.x[i] - (S.x[j] - S.x[i]) * t) * cs + (k.z - S.z[i] - (S.z[j] - S.z[i]) * t) * sn;
+  let dp = i + t - mod(k.prog, N); if (dp > N / 2) dp -= N; if (dp < -N / 2) dp += N;
+  k.prog += dp; k.i = i; k.ht = h; k.y = S.y[i] + (S.y[j] - S.y[i]) * t; k.nagib = (S.y[j] - S.y[i]) / KORAK;
+}
+
+const TOP = [.15, .25, .36, .48, .6, .73, .86, 1.02];        // najveća brzina po stepenu prenosa
+const OKRET = 5.5;                                            // najmanji luk u mestu, u metrima
+const drzanje = (g, f) => g * (1 + f * f * .00014);
+
+function vozi(T, k, dt) {
+  const S = T.S, van = Math.abs(k.d) > POLA + 1.2 && !k.zvezda, vrti = k.vrti > 0;
+  let vm = k.s.v * k.tempo, a = k.s.a * (k.bot ? Math.min(1, k.tempo) : 1), g = k.s.g * (van ? .7 : 1);
+  if (k.nitro > 0) { vm *= 1.22; a += 24; }
+  if (k.zvezda > 0) { vm *= 1.1; a += 8; }
+  if (k.mali > 0) vm *= .62;
+  if (k.zavetrina) vm *= 1.06;
+  k.turboRadi = k.turbo && k.baterija > 0 && !vrti && k.f > 3;       // turbo dugme troši bateriju; puni se vremenom, zavetrinom i novčićima
+  k.baterija = stegni(k.baterija + dt * (k.turboRadi ? -.3 : k.zavetrina ? .16 : .035), 0, 1);
+  if (k.turboRadi) { vm *= 1.1; a += 13; }
+  if (van) vm *= k.nitro > 0 ? .75 : .45;
+  k.st += stegni(k.zeljeniSt - k.st, -dt * 11, dt * 11);
+  const gas = vrti || k.menja > 0 ? 0 : k.gas, koc = vrti ? .35 : k.koc;
+  let f = k.f, l = k.l;
+  if (koc > 0) f = f > .5 ? Math.max(0, f - k.s.b * koc * dt) : vrti ? f : Math.max(-13, f - 10 * koc * dt);
+  else if (f < 0 && gas) f = Math.min(0, f + 30 * dt);
+  else if (f > vm) f -= Math.min(f - vm, (van ? 45 : 22) * dt);
+  else if (gas) f = Math.min(vm, f + a * gas * (1.04 - (f / vm) ** 2) * dt);
+  else f -= Math.sign(f) * Math.min(Math.abs(f), (3 + f * f * .0022) * dt);
+  f -= k.nagib * 5 * dt * (f > 1 ? 1 : 0);
+  const af = Math.abs(f), w = vrti ? 0 : k.st * Math.min(af / OKRET, drzanje(g, f) / Math.max(af, 1)) * (k.bot ? 1 : 1 + .3 * koc) * Math.sign(f);   // kočnica igraču oštrije uvlači nos u krivinu
+  const vx = Math.sin(k.h) * f - Math.cos(k.h) * l, vz = Math.cos(k.h) * f + Math.sin(k.h) * l;
+  k.h -= w * dt;
+  const sn = Math.sin(k.h), cs = Math.cos(k.h);
+  f = vx * sn + vz * cs; l = (-vx * cs + vz * sn) * Math.exp(-dt * (k.klizi > 0 ? 1.5 : van ? 6 : 13));
+  k.vx = f * sn - l * cs; k.vz = f * cs + l * sn;
+  k.x += k.vx * dt; k.z += k.vz * dt;
+  const pre = k.prog; lociraj(S, k);
+  const gr = ZID - 1.1, s = Math.sign(k.d);
+  if (Math.abs(k.d) > gr) {                                     // ograda: vrati na stazu, uspori po jačini udara
+    const nx = -Math.cos(k.ht) * s, nz = Math.sin(k.ht) * s, vn = k.vx * nx + k.vz * nz, pr = Math.abs(k.d) - gr;
+    k.x -= nx * pr; k.z -= nz * pr; k.d = s * gr;
+    if (vn > 0) { k.vx -= nx * vn * 1.25; k.vz -= nz * vn * 1.25; const u = 1 - Math.min(.45, vn * .022); k.vx *= u; k.vz *= u; if (vn > 3) T.dog.push({ v: 'zid', k, j: vn }); }
+    if (Math.abs(ugao(k.ht - k.h)) < 1.6) k.h += ugao(k.ht - k.h) * Math.min(1, dt * 5);
+  }
+  k.f = k.vx * sn + k.vz * cs; k.l = -k.vx * cs + k.vz * sn; k.van = van;
+  // menjač i obrtaji
+  const u = Math.max(0, k.f) / k.s.v, tr = k.brz;
+  if (k.menja > 0) k.menja -= dt;
+  else if (u > TOP[k.brz - 1] * .97 && k.brz < 8) { k.brz++; k.menja = .05; }
+  else if (k.brz > 1 && u < TOP[k.brz - 2] * .8) k.brz--;
+  if (tr !== k.brz) T.dog.push({ v: 'brzina', k, gore: k.brz > tr });
+  let cilj = 4500 + 13800 * Math.min(1.04, u / TOP[k.brz - 1]);
+  if (!T.krece) cilj = 4500 + k.gas * 9500 + (k.gas ? Math.sin(T.t * 22) * 700 : 0);
+  k.rpm += (cilj - k.rpm) * Math.min(1, dt * (k.brz === 1 ? 7 : 16));
+  // krugovi
+  const kr = Math.floor(k.prog / S.N);
+  if (kr > k.krug && !k.kraj) {
+    const t = T.t - k.krugT; if (!k.najbolji || t < k.najbolji) k.najbolji = t;
+    k.krugT = T.t; k.krug = kr; T.dog.push({ v: 'krug', k });
+    if (kr >= T.krugova) { k.kraj = T.t; T.dog.push({ v: 'kraj', k }); }
+  }
+  for (const t of ['nitro', 'zvezda', 'stit', 'vrti', 'mali', 'klizi']) if (k[t] > 0) k[t] = Math.max(0, k[t] - dt);
+}
+
+const razmak = (S, a, b) => { let r = mod(b - a, S.N); return (r > S.N / 2 ? r - S.N : r) * KORAK; };   // koliko je b ispred a, u metrima
+
+function vozac(T, k, dt) {                                       // bot; vozi i igrača posle cilja
+  const S = T.S, v = Math.max(k.f, 6), L = 7 + v * .42, ci = mod(k.prog + L / KORAK, S.N), i = Math.floor(ci), j = (i + 1) % S.N;
+  k.nav += dt;
+  let zelja = 0, spor = 0;
+  for (const o of T.kola) if (o !== k) {
+    const r = razmak(S, k.prog, o.prog), dv = v - o.f;
+    if (r > 0 && r < 9 + Math.max(0, dv) * 1.3 && Math.abs(o.d - k.d) < 2.5) {
+      zelja = (o.d > 0 || (o.d === 0 && k.d < 0) ? -1 : 1) * 3.4; if (r < 6.5 && dv > 0) spor = 1;
+    }
+    else if (Math.abs(r) < 6 && Math.abs(o.d - k.d) < 3.2) zelja = o.d > k.d ? -2.6 : 2.6;      // bok uz bok: razmakni se
+  }
+  for (const m of T.mrlje) { const r = razmak(S, k.prog, m.p); if (r > 0 && r < 45 && Math.abs(m.d - k.d) < 2.4 && T.tz.mudrost > .5) zelja = m.d > 0 ? -3.5 : 3.5; }
+  if (!k.moc) for (const c of T.kutije) { const r = razmak(S, k.prog, c.i); if (!c.van && r > 12 && r < 60 && Math.abs(c.d - k.d) < 2.2 && !zelja) zelja = stegni(c.d - S.linija[c.i], -2.5, 2.5); }
+  k.pomak += stegni(zelja - k.pomak, -4.5 * dt, 4.5 * dt);
+  const lin = (S.linija[i] + (S.linija[j] - S.linija[i]) * (ci - i)) * (.7 + .3 * k.vestina) + Math.sin(k.nav * .6) * (1 - k.vestina) * 3;
+  const d = stegni(lin + k.pomak, -POLA + 1, POLA - 1), h = S.h[i], tx = S.x[i] + (S.x[j] - S.x[i]) * (ci - i) - Math.cos(h) * d, tz = S.z[i] + (S.z[j] - S.z[i]) * (ci - i) + Math.sin(h) * d;
+  const al = ugao(Math.atan2(tx - k.x, tz - k.z) - k.h), g = drzanje(k.s.g, v);
+  k.zeljeniSt = stegni(-2 * Math.sin(al) / L / Math.min(1 / OKRET, g / (v * v)), -1, 1);
+  // Brzina: koliko dozvoljava svaka krivina ispred, uzimajući u obzir kočenje do nje.
+  let vd = 999; const kg = k.s.g * k.vestina * .93, koc = k.s.b * .7;
+  for (let n = 1; n < 36; n++) {
+    const q = Math.abs(S.kl[(k.i + n) % S.N]), im = q - kg * .00014; if (im <= 0) continue;
+    vd = Math.min(vd, Math.sqrt(kg / im + 2 * koc * Math.max(0, n - 1) * KORAK));
+  }
+  if (spor) vd = Math.min(vd, v - 2);
+  k.gas = v < vd ? 1 : 0; k.koc = v > vd + 1.5 ? stegni((v - vd) / 6, .2, 1) : 0;
+  const prav = k.gas && Math.abs(S.k[(k.i + 12) % S.N]) < .006; k.turbo = prav && (k.turbo ? k.baterija > .03 : k.baterija > .75 - .3 * k.vestina);
+  if (Math.abs(al) > 1.9) { k.gas = 1; k.koc = 0; k.zeljeniSt = al > 0 ? -1 : 1; }
+  if (k.moc && k.bot) {
+    k.mocT -= dt; if (k.mocT > 0) return;
+    const ispred = T.kola.some(o => o !== k && razmak(S, k.prog, o.prog) > 4 && razmak(S, k.prog, o.prog) < 90), iza = T.kola.some(o => o !== k && razmak(S, k.prog, o.prog) < -3 && razmak(S, k.prog, o.prog) > -30);
+    const sme = { nitro: Math.abs(S.k[(k.i + 8) % S.N]) < .008, raketa: ispred, grudva: ispred, mrlja: iza, stit: iza, grom: true, zvezda: true }[k.moc];
+    if (sme || k.mocT < -9) aktiviraj(T, k);
+  }
+}
+
+function dajMoc(T, k) {
+  const u = (k.mesto - 1) / 7, te = SVE_MOCI.map(m => SANSE[m][0] * (1 - u) + SANSE[m][1] * u);
+  let r = T.R() * te.reduce((a, b) => a + b); k.moc = SVE_MOCI[te.findIndex(t => (r -= t) < 0)] || 'nitro';
+  k.mocT = 1 + T.R() * 4 * (1.4 - T.tz.mudrost);
+}
+
+function aktiviraj(T, k) {
+  const m = k.moc; if (!m || k.vrti > 0) return; k.moc = null;
+  T.dog.push({ v: 'moc', k, m });
+  if (m === 'nitro') k.nitro = 2.3;
+  if (m === 'zvezda') { k.zvezda = 6; k.vrti = k.mali = 0; }
+  if (m === 'stit') k.stit = 9;
+  if (m === 'mrlja') T.mrlje.push({ p: k.prog - 1.6, d: k.d, k, t: 26 });
+  if (m === 'grom') for (const o of T.kola) if (o !== k && o.prog > k.prog && !o.kraj) { if (o.zvezda) continue; if (o.stit) o.stit = 0; else { o.mali = 3; T.dog.push({ v: 'grom', k: o }); } }
+  if (m === 'raketa') {
+    const c = T.kola.filter(o => o !== k && !o.kraj && o.prog > k.prog).sort((a, b) => a.prog - b.prog)[0];
+    T.hici.push({ tip: 'raketa', p: k.prog + .8, d: k.d, dv: 0, v: Math.max(k.f, 40) + 45, k, cilj: c, t: 5 });
+  }
+  if (m === 'grudva') for (const s of [-1, 0, 1]) T.hici.push({ tip: 'grudva', p: k.prog + .8, d: k.d, dv: s * 2.6, v: Math.max(k.f, 20) + 38, k, t: 2.2 });
+}
+
+function pogodi(T, o, jako, ko) {
+  if (o.zvezda > 0 || o.vrti > 0) return;
+  if (o.stit > 0) { o.stit = 0; T.dog.push({ v: 'odbijeno', k: o }); return; }
+  if (jako) o.vrti = 1.15; else { o.vx *= .55; o.vz *= .55; o.f *= .55; }
+  o.nitro = 0; T.dog.push({ v: 'pogodak', k: o, jako, ko });
+}
+
+function korakTrke(T, dt) {
+  T.t += dt; const S = T.S, kola = T.kola, ig = T.igrac;
+  if (!T.krece) { for (const k of kola) { if (k.bot) k.gas = Math.sin(T.t * 3 + k.nav) > -.2 ? .8 : 0; k.rpm += ((4500 + k.gas * 9500) - k.rpm) * dt * 6; } return; }
+  for (const k of kola) {
+    if (k.bot) { const r = (k.prog - ig.prog) * KORAK; k.tempo = stegni(T.tz.tempo * (1 - r / (r > 0 ? T.tz.cekaj : T.tz.juri)), .78, 1.07); }
+    if (k.bot || k.kraj || k.autopilot) vozac(T, k, dt);
+    if (k.kraj) k.gas *= .6;
+    k.zavetrina = k.f > 40 && kola.some(o => { if (o === k || Math.abs(o.d - k.d) > 1.7) return false; const r = razmak(S, k.prog, o.prog); return r > 5 && r < 28; });
+    vozi(T, k, dt);
+  }
+  // Sudari: svaki bolid je par krugova, napred i nazad.
+  for (let a = 0; a < kola.length; a++) for (let b = a + 1; b < kola.length; b++) {
+    const A = kola[a], B = kola[b]; if (Math.abs(A.x - B.x) > 7 || Math.abs(A.z - B.z) > 7) continue;
+    for (const p of [-1.4, 1.4]) for (const q of [-1.4, 1.4]) {
+      const dx = B.x + Math.sin(B.h) * q - A.x - Math.sin(A.h) * p, dz = B.z + Math.cos(B.h) * q - A.z - Math.cos(A.h) * p, r = Math.hypot(dx, dz);
+      if (r > 2.1 || r < .001) continue;
+      const nx = dx / r, nz = dz / r, u = (2.1 - r) / 2, vr = (B.vx - A.vx) * nx + (B.vz - A.vz) * nz;
+      A.x -= nx * u; A.z -= nz * u; B.x += nx * u; B.z += nz * u;
+      if (vr < 0) {
+        const j = -vr * .62; A.vx -= nx * j; A.vz -= nz * j; B.vx += nx * j; B.vz += nz * j;
+        for (const k of [A, B]) { k.f = k.vx * Math.sin(k.h) + k.vz * Math.cos(k.h); k.l = -k.vx * Math.cos(k.h) + k.vz * Math.sin(k.h); }
+        if (-vr > 2) T.dog.push({ v: 'sudar', k: A, o: B, j: -vr });
+      }
+      if (A.zvezda > 0) pogodi(T, B, true, A); if (B.zvezda > 0) pogodi(T, A, true, B);
+    }
+  }
+  const blizu = (k, p, d, rp, rd) => Math.abs(k.d - d) < rd && Math.abs(razmak(S, k.prog, p)) < rp;
+  for (const c of T.kutije) { if (c.van > 0) c.van -= dt; else for (const k of kola) if (!k.kraj && blizu(k, c.i, c.d, 2.6, 1.9)) { c.van = 4; T.dog.push({ v: 'kutija', k, c }); if (!k.moc) dajMoc(T, k); break; } }
+  for (const c of T.novcici) { if (c.van > 0) c.van -= dt; else if (!ig.kraj && blizu(ig, c.i, c.d, 2.4, 1.9)) { c.van = 12; ig.novcici++; ig.baterija = Math.min(1, ig.baterija + .05); T.dog.push({ v: 'novcic', k: ig, c }); } }
+  for (const c of T.turbo) for (const k of kola) if (k.nitro < .5 && blizu(k, c.i, c.d, 3, 2.2)) { k.nitro = 1.1; T.dog.push({ v: 'turbo', k }); }
+  for (const m of T.mrlje) { m.t -= dt; for (const k of kola) if (m.t > 0 && !(k === m.k && m.t > 25) && blizu(k, m.p, m.d, 2, 1.7)) { m.t = 0; k.klizi = 1.6; pogodi(T, k, true, m.k); } }
+  for (const h of T.hici) {
+    h.t -= dt; h.p += h.v * dt / KORAK; h.d += h.dv * dt;
+    if (h.cilj) { const r = razmak(S, h.p, h.cilj.prog); h.d += stegni(h.cilj.d - h.d, -14 * dt, 14 * dt); if (r < -6) h.cilj = null; }
+    else if (h.tip === 'raketa') h.d += stegni(S.linija[mod(Math.floor(h.p), S.N)] - h.d, -8 * dt, 8 * dt);
+    if (Math.abs(h.d) > ZID - 1) h.t = 0;
+    for (const k of kola) if (h.t > 0 && k !== h.k && blizu(k, h.p, h.d, 3, 1.8)) { h.t = 0; pogodi(T, k, h.tip === 'raketa', h.k); }
+  }
+  T.hici = T.hici.filter(h => h.t > 0); T.mrlje = T.mrlje.filter(m => m.t > 0);
+  kola.slice().sort((a, b) => (a.kraj || 1e9) - (b.kraj || 1e9) || b.prog - a.prog).forEach((k, i) => k.mesto = i + 1);
+}

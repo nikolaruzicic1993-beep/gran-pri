@@ -1,0 +1,185 @@
+// Crtanje staze: put, teren, nebo, ukrasi. Zimom se na sve dodaju praznični ukrasi.
+const SIJALICE = ['#ff4b4b', '#ffd84a', '#4be07a', '#59b8ff', '#ff7ae0'];
+const jelkica = (d, h, r, b, sneg) => { d.push(valjak(.22, .3, h * .25, '#6b4a35', { y: h * .1, n: 6 })); [[1, .2], [.76, .46], [.5, .7]].forEach(([k, y]) => { d.push(kupa(r * k, h * .42, b, { y: h * (y + .17), n: 7 })); if (sneg) d.push(kupa(r * k * .6, h * .26, '#f7fbff', { y: h * (y + .262), n: 7 })); }); };
+const lampe = (s, n, r0, r1, y0, y1, v = .16) => { for (let i = 0; i < n; i++) { const t = i / n, a = i * 2.4; s.push(kugla(v, SIJALICE[i % 5], { x: Math.cos(a) * (r0 + (r1 - r0) * t), z: Math.sin(a) * (r0 + (r1 - r0) * t), y: y0 + (y1 - y0) * t, n: 0 })); } };
+const kapa = (d, r, y, x = 0, z = 0) => d.push(kupa(r, r * 2, CRVENO, { x, y: y + r * .9, z, n: 9 }), valjak(r * 1.15, r * 1.15, r * .45, '#fff', { x, y, z, n: 9 }), kugla(r * .3, '#fff', { x, y: y + r * 2, z, n: 0 }));
+const prozori = (s, w, h, dub, redova, kol, b, R) => { for (let i = 0; i < redova; i++) for (let j = 0; j < kol; j++) for (const l of [0, 1, 2, 3]) if (R() < .62) { const p = ((j + .5) / kol - .5) * .84, y = h * (i + .7) / (redova + .4), W = l % 2 ? dub : w, D = l % 2 ? w : dub; s.push(deo(new THREE.PlaneGeometry(W / kol * .5, h / redova * .45), b[Math.floor(R() * b.length)], { x: l % 2 ? (l === 1 ? D / 2 + .04 : -D / 2 - .04) : p * W, z: l % 2 ? p * W : (l === 0 ? D / 2 + .04 : -D / 2 - .04), y, ry: l * PI / 2 })); } };
+
+// Svaki ukras puni d (osenčeni delovi) i s (svetleći); prednja strana gleda ka putu (+z). v je varijanta.
+const UKRASI = {
+  jelka: (d, s, v, o) => { const h = 7 + v * 2.5; jelkica(d, h, 2.3 + v * .5, o.boja || ['#1f6b45', '#17573a', '#2b7d52'][v], PRAZNIK || !o.boja); if (PRAZNIK && v !== 1) { lampe(s, 16, 2.1 + v * .4, .5, h * .2, h * .92); s.push(deo(new THREE.OctahedronGeometry(.5), '#ffe27a', { y: h * 1.1 })); } },
+  kuca: (d, s, v) => { const b = ['#c9503f', '#e0b25a', '#5f87a8', '#d98b6a'][v % 4], h = 8 + (v % 3) * 3, R = slucaj(v + 5), kr = PRAZNIK ? '#f4f8ff' : '#7a3b30'; d.push(kutija(12, h, 9, b, { y: h / 2 }), deo(new THREE.CylinderGeometry(.01, 6.6, 5, 4), kr, { y: h + 2.4, ry: PI / 4, sx: 1.25, sz: .95 }), kutija(1.2, 3, 1.2, '#7a4a3a', { x: 3, y: h + 3, z: -1 }), kutija(2, 3.2, .3, '#4a2f25', { y: 1.6, z: 4.6 })); prozori(s, 12, h, 9, Math.round(h / 3), 4, ['#ffd98a', '#ffefc0'], R); if (PRAZNIK) { d.push(kutija(12.6, .4, 9.6, '#fff', { y: h + .1 })); for (let i = 0; i < 14; i++) s.push(kugla(.2, SIJALICE[i % 5], { x: -6 + i * .92, y: h - .3 - Math.abs(Math.sin(i * .9)) * .5, z: 4.8, n: 0 })); d.push(obruc(.8, .22, ZELENO, { y: 4.3, z: 4.7, m: 10 })); } },
+  brvnara: (d, s, v) => { d.push(kutija(9, 4.5, 7, '#7a4c2e', { y: 2.2 }), deo(new THREE.CylinderGeometry(.01, 6.2, 4.2, 4), '#f7fbff', { y: 6.4, ry: PI / 4, sx: 1.15 }), kutija(1.8, 3, .3, '#3d2518', { y: 1.5, z: 3.55 })); prozori(s, 9, 4.5, 7, 1, 3, ['#ffd27a'], slucaj(v)); if (PRAZNIK) for (let i = 0; i < 11; i++) s.push(kugla(.2, SIJALICE[i % 5], { x: -4.5 + i * .9, y: 4.4, z: 3.8, n: 0 })); },
+  fenjer: (d, s) => { d.push(valjak(.12, .2, 6, '#23262c', { y: 3, n: 6 }), kutija(.7, .12, .7, '#23262c', { y: 6.9 })); s.push(kutija(.5, .75, .5, '#ffe0a0', { y: 6.4 })); if (PRAZNIK) { d.push(obruc(.5, .15, ZELENO, { y: 4.7, z: .2, m: 9 }), kutija(.5, .2, .15, CRVENO, { y: 4.2, z: .3 })); } },
+  ledara: (d, s, v) => { UKRASI.sneško(d, s, v); },
+  sneško: (d) => { d.push(kugla(1.1, '#fff', { y: .9, n: 2 }), kugla(.8, '#fff', { y: 2.3, n: 2 }), kugla(.55, '#fff', { y: 3.4, n: 2 }), kupa(.12, .7, '#ff7a00', { y: 3.4, z: .8, rx: PI / 2, n: 6 }), valjak(.4, .4, .6, CRNO, { y: 4.1 }), valjak(.65, .65, .1, CRNO, { y: 3.85 }), obruc(.55, .13, CRVENO, { y: 2.95, rx: PI / 2, m: 10 }), cev([.7, 2.4, 0], [1.7, 3.1, 0], .06, '#5a3a22'), cev([-.7, 2.4, 0], [-1.7, 3.1, 0], .06, '#5a3a22')); for (const x of [-.2, .2]) d.push(kugla(.08, CRNO, { x, y: 3.55, z: .5, n: 0 })); },
+  stena: (d, s, v, o) => { const b = o.boja || '#8a93a3'; d.push(deo(new THREE.DodecahedronGeometry(1.8 + v * .8), b, { y: .7, sy: .8, ry: v, rx: v })); if (o.sneg) d.push(deo(new THREE.DodecahedronGeometry(1.2 + v * .5), '#fff', { y: 1.5 + v * .4, sy: .5 })); },
+  kaktus: (d, s, v) => { const b = '#3f8a4f', h = 4 + v; d.push(valjak(.5, .55, h, b, { y: h / 2, n: 8 }), kugla(.5, b, { y: h })); for (const [q, y] of [[1, .45], [-1, .6]]) d.push(valjak(.3, .3, 1.4, b, { x: q * .9, y: h * y, rz: PI / 2, n: 7 }), valjak(.28, .3, 1.7, b, { x: q * 1.5, y: h * y + .8, n: 7 }), kugla(.28, b, { x: q * 1.5, y: h * y + 1.65 })); if (PRAZNIK) { if (v !== 1) kapa(d, .55, h + .3); lampe(s, 12, .62, .62, .6, h, .13); } else d.push(kugla(.25, '#ff6fa3', { y: h + .5, n: 0 })); },
+  palma: (d, s, v) => { const h = 7 + v * 1.5, k = 1 + v * .5; let px = 0; for (let i = 0; i < 6; i++) { const x = k * (i / 5) ** 2; d.push(valjak(.24, .32, h / 6 + .1, i % 2 ? '#9a6b42' : '#8a5d38', { x: (x + px) / 2, y: h * (i + .5) / 6, n: 6, rz: -.12 * i / 3 })); px = x; } for (let i = 0; i < 8; i++) { const a = i / 8 * PI * 2; for (const [r, y, w, n] of [[1.1, .35, 1, -.15], [2.6, -.1, .8, .45], [3.7, -.95, .5, .9]]) d.push(deo(new THREE.BoxGeometry(1.6, .08, w), i % 2 ? '#2f9a57' : '#3fb268', { x: px + Math.cos(a) * r, z: Math.sin(a) * r, y: h + y, ry: -a, rz: -n * .8 })); } d.push(kugla(.3, '#6b4022', { x: px + .3, y: h - .2, z: .3 }), kugla(.3, '#6b4022', { x: px - .3, y: h - .2 })); if (PRAZNIK) for (let i = 0; i < 16; i++) { const t = i / 16; s.push(kugla(.15, SIJALICE[i % 5], { x: k * t * t + Math.cos(i * 2.2) * .4, z: Math.sin(i * 2.2) * .4, y: t * h, n: 0 })); } },
+  mesa: (d, s, v) => { let y = 0; [[26, 14, '#b5633a'], [22, 10, '#cf7d4a'], [19, 7, '#b5633a'], [15, 5, '#e09a62']].forEach(([r, h, b]) => { d.push(valjak(r * (.8 + v * .15) * .9, r * (.8 + v * .15), h, b, { y: y + h / 2 - 2, n: 9 })); y += h; }); },
+  piramida: (d, s, v) => { const h = 34 + v * 12; d.push(deo(new THREE.ConeGeometry(h * .85, h, 4), '#e2b065', { y: h / 2 - 2, ry: PI / 4 }), deo(new THREE.ConeGeometry(h * .16, h * .19, 4), ZLATO, { y: h * .92 - 2, ry: PI / 4 })); if (PRAZNIK) { s.push(deo(new THREE.OctahedronGeometry(2.4), '#ffe27a', { y: h + 1 })); for (let i = 0; i < 40; i++) { const t = i / 40, k = (i % 4) * PI / 2 + PI / 4; s.push(kugla(.7, SIJALICE[i % 5], { x: Math.cos(k + PI / 4) * h * .85 * (1 - t) * 1.0, z: Math.sin(k + PI / 4) * h * .85 * (1 - t), y: h * t - 1, n: 0 })); } } },
+  suncobran: (d, s, v) => { d.push(valjak(.07, .07, 3, '#fff', { y: 1.5, n: 5 })); for (let i = 0; i < 8; i++) d.push(deo(new THREE.ConeGeometry(2, .9, 2, 1, true, i * PI / 4, PI / 4), i % 2 ? '#fff' : [CRVENO, '#1f7fd0', '#ffb400'][v], { y: 3 })); d.push(kutija(.9, .25, 2.2, '#fff', { x: 1.8, y: .4 })); if (PRAZNIK && v === 0) d.push(kutija(.9, .9, .9, ZELENO, { x: -1.6, y: .45 }), kutija(.94, .94, .2, CRVENO, { x: -1.6, y: .45 })); },
+  koliba: (d, s, v) => { d.push(kutija(6, 3.4, 5, '#c79a5e', { y: 2.4 }), kupa(5.6, 3.2, '#b0803f', { y: 5.5, n: 8 }), kutija(6.6, .5, 5.6, '#7a5636', { y: .5 })); s.push(kutija(2.4, 1.4, .1, '#ffd98a', { y: 2.7, z: 2.55 })); if (PRAZNIK) lampe(s, 18, 5.1, 5.1, 4.1, 4.1, .2); },
+  asteroid: (d, s, v) => { const g = new THREE.IcosahedronGeometry(2.5 + v * 2, 1), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const f = .8 + .35 * Math.abs(Math.sin(p.getX(i) * 2.1 + p.getY(i) * 1.7 + p.getZ(i) * 2.9)); p.setXYZ(i, p.getX(i) * f, p.getY(i) * f, p.getZ(i) * f); } g.computeVertexNormals(); d.push(deo(g, ['#6d638f', '#857aa6', '#574e78'][v])); if (PRAZNIK && v === 0) { kapa(d, 1.2, 2.4); } },
+  kristal: (d, s, v) => { const b = ['#59e0ff', '#b58cff', '#ff7ae0'][v]; for (const [x, h, r] of [[0, 4, 0], [.8, 2.6, .5], [-.8, 2.2, -.5]]) s.push(deo(new THREE.OctahedronGeometry(.7), b, { x, y: h / 2, sy: h / 1.4, rz: -r })); },
+  satelit: (d, s) => { d.push(kutija(1.6, 1.6, 2.4, '#d8dde8', {}), kutija(7, .1, 1.8, '#2b4fb0', { x: 5 }), kutija(7, .1, 1.8, '#2b4fb0', { x: -5 }), kupa(1.1, .8, '#f0f3f8', { z: 1.8, rx: -PI / 2 })); s.push(kugla(.3, '#ff4b4b', { y: 1.1 })); if (PRAZNIK) for (let i = 0; i < 15; i++) s.push(kugla(.18, SIJALICE[i % 5], { x: -8.4 + i * 1.2, y: .1, z: .95, n: 0 })); },
+  usijana: (d, s, v) => { d.push(deo(new THREE.DodecahedronGeometry(1.9 + v * .5), '#2b2023', { y: .6 })); s.push(deo(new THREE.DodecahedronGeometry(1.75 + v * .5), '#ff6a22', { y: .75, ry: .5, rx: .4 })); },
+  suvo: (d, s, v) => { const b = '#241a1c'; d.push(cev([0, 0, 0], [.3, 3.4, 0], .22, b), cev([.3, 3.2, 0], [1.6, 5.2, .4], .13, b), cev([.25, 2.8, 0], [-1.2, 4.9, -.3], .13, b), cev([.9, 4.1, .2], [.7, 5.6, .6], .09, b)); if (PRAZNIK) [[1.6, 5.1], [-1.2, 4.8], [.7, 5.5], [.3, 3.3], [-.5, 3.8]].forEach(([x, y], i) => s.push(kugla(.24, SIJALICE[i], { x, y: y - .3, n: 0 }))); },
+  soliter: (d, s, v) => { const h = 26 + (v * 17) % 45, w = 13 + v % 3 * 2, R = slucaj(v + 40), n = ['#59e0ff', '#ff4fc8', '#ffd84a', '#8f7bff'][v % 4]; d.push(kutija(w, h, 13, ['#1d2142', '#241c44', '#17243f'][v % 3], { y: h / 2 }), kutija(w * .5, 5, 6, '#141733', { y: h + 2 })); prozori(s, w, h, 13, Math.round(h / 5), 4, ['#ffe6a8', '#8fd3ff', '#ffb3e6'], R); for (const x of [-1, 1]) s.push(kutija(.25, h, .25, n, { x: x * w / 2, y: h / 2, z: 6.5 })); if (PRAZNIK && v % 2 === 0) { for (let i = 0; i < 5; i++) s.push(kupa(4.4 - i * .8, 2.2, '#35d07a', { y: h * .45 + i * 1.7, z: 6.7, n: 3, sz: .05 })); s.push(deo(new THREE.OctahedronGeometry(1), '#ffe27a', { y: h * .45 + 9.4, z: 6.8 })); } },
+  reklama: (d, s, v) => { d.push(valjak(.3, .3, 8, '#3a3f66', { x: -4, y: 4, n: 6 }), valjak(.3, .3, 8, '#3a3f66', { x: 4, y: 4, n: 6 }), kutija(11, 5, .5, '#14162e', { y: 9.5 })); const b = ['#ff4fc8', '#59e0ff', '#ffd84a'][v]; for (let i = 0; i < 5; i++) s.push(kutija(1.2, 1 + (i * 7 % 4), .1, i % 2 ? b : '#fff', { x: -4 + i * 2, y: 8 + (1 + (i * 7 % 4)) / 2, z: .32 })); s.push(kutija(11, .2, .6, b, { y: 12.1 }), kutija(11, .2, .6, b, { y: 6.9 })); },
+  lizalica: (d, s, v) => { const h = 4 + v, b = [CRVENO, '#ff4fa3', '#3fbf7a'][v]; d.push(valjak(.14, .14, h, '#fff', { y: h / 2, n: 6 }), valjak(1.6, 1.6, .5, '#fff', { y: h + 1.2, rx: PI / 2, n: 18 })); for (let i = 0; i < 6; i++) d.push(deo(new THREE.CylinderGeometry(1.62, 1.62, .54, 5, 1, false, i * PI / 3, PI / 6), b, { y: h + 1.2, rx: PI / 2 })); },
+  stapic: (d, s, v) => { const n = 9, u = .62, b = v === 1 ? ZELENO : CRVENO; for (let i = 0; i < n; i++) d.push(valjak(.32, .32, u, i % 2 ? '#fff' : b, { y: (i + .5) * u, n: 8 })); for (let i = 0; i < 6; i++) { const a = i / 5 * PI; d.push(deo(new THREE.CylinderGeometry(.32, .32, .62, 8), i % 2 ? b : '#fff', { x: 1 - Math.cos(a), y: n * u + Math.sin(a), rz: -a })); } },
+  medenjak: (d, s, v) => { d.push(kutija(9, 6, 7, '#a8622f', { y: 3 }), deo(new THREE.CylinderGeometry(.01, 6.4, 5, 4), '#fff', { y: 8.3, ry: PI / 4, sx: 1.15 }), kutija(2, 3.4, .3, '#6b3a1c', { y: 1.7, z: 3.5 })); for (const x of [-4.4, 4.4]) d.push(valjak(.25, .25, 6, '#fff', { x, y: 3, z: 3.5, n: 6 })); prozori(s, 9, 6, 7, 1, 3, ['#ffe08a'], slucaj(v)); for (let i = 0; i < 10; i++) d.push(kugla(.4, SIJALICE[i % 5], { x: -4.5 + i, y: 6.1, z: 3.7 })); },
+  bombona: (d, s, v) => { const b = ['#ff6fa3', '#7ac7ff', '#ffd84a'][v]; d.push(kugla(1.1, b, { y: 1, n: 2, sy: .9 }), kupa(.8, 1, b, { x: 1.5, y: 1, rz: PI / 2 }), kupa(.8, 1, b, { x: -1.5, y: 1, rz: -PI / 2 })); },
+  iglo: (d, s) => { d.push(deo(new THREE.SphereGeometry(3.6, 12, 6, 0, PI * 2, 0, PI / 2), '#eef8ff', {}), valjak(1.4, 1.4, 2.4, '#d5ebfa', { y: .5, z: 3.7, rx: PI / 2, n: 10 })); s.push(valjak(1.05, 1.05, .1, '#ffcf7a', { y: .55, z: 4.95, rx: PI / 2, n: 10 })); if (PRAZNIK) lampe(s, 14, 3.7, 3.7, .9, .9, .2); },
+  ledenica: (d, s, v) => { for (const [x, h, r] of [[0, 5 + v, 0], [1.2, 3, .3], [-1.1, 3.6, -.25]]) d.push(deo(new THREE.ConeGeometry(.9, h, 5), ['#bfe6ff', '#9fd4f8', '#d8f1ff'][v], { x, y: h / 2 - .3, rz: -r })); },
+  radionica: (d, s, v) => { d.push(kutija(13, 6, 8, CRVENO, { y: 3 }), kutija(13.4, .8, 8.4, '#fff', { y: 6.2 }), deo(new THREE.CylinderGeometry(.01, 7.6, 5, 4), ZELENO, { y: 9, ry: PI / 4, sx: 1.25, sz: .85 }), kutija(3, 4, .3, '#fff', { y: 2, z: 4 }), valjak(.7, .7, 5, '#fff', { x: 4, y: 9, n: 8 })); prozori(s, 13, 6, 8, 1, 5, ['#ffd98a'], slucaj(v)); lampe(s, 1, 0, 0, 12, 12, .6); },
+  koral: (d, s, v) => { const b = ['#ff6f7d', '#ff9f4a', '#b86bff'][v]; for (let i = 0; i < 6; i++) { const a = i * 1.05, h = 1.6 + (i * 13 % 5) * .4; d.push(cev([0, 0, 0], [Math.cos(a) * h * .6, h, Math.sin(a) * h * .6], .2, b), kugla(.32, b, { x: Math.cos(a) * h * .6, y: h, z: Math.sin(a) * h * .6, n: 0 })); if (PRAZNIK && i % 2) s.push(kugla(.2, SIJALICE[i % 5], { x: Math.cos(a) * h * .6, y: h + .4, z: Math.sin(a) * h * .6, n: 0 })); } },
+  alga: (d, s, v) => { for (let j = 0; j < 3; j++) for (let i = 0; i < 6; i++) d.push(kutija(.5 - i * .05, 1.05, .1, i % 2 ? '#2f9f6a' : '#27875a', { x: j - 1 + Math.sin(i * 1.1 + j) * .3, z: j * .4, y: .5 + i * .95, rz: Math.cos(i + j) * .25 })); },
+  brod: (d, s) => { d.push(deo(new THREE.CylinderGeometry(4, 2.4, 20, 7, 1, false, -PI / 2, PI), '#6b4a35', { rx: PI / 2, ry: 0, y: 4, rz: PI }), kutija(7.6, .4, 19, '#8a6244', { y: 4 }), valjak(.3, .4, 15, '#5a3d2a', { y: 11, rx: .15, n: 6 }), kutija(8, 4, .2, '#d8cfb8', { y: 13, z: 1 })); if (PRAZNIK) for (let i = 0; i < 18; i++) s.push(kugla(.3, SIJALICE[i % 5], { x: 3.9 * (i % 2 ? 1 : -1), y: 4.8, z: -9 + i, n: 0 })); },
+};
+
+const matUkras = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
+const matSija = new THREE.MeshBasicMaterial({ vertexColors: true });
+
+function platno(w, h, f) { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; t.colorSpace = THREE.SRGBColorSpace; return t; }
+
+// Traka duž cele staze. ivice: niz funkcija i -> [d, visina]; m je dužina ponavljanja slike u metrima
+function traka(S, ivice, m, mat) {
+  const n = ivice.length, poz = [], uv = [], ind = [], pov = Math.max(1, Math.round(S.duz / m));
+  for (let i = 0; i <= S.N; i++) { const j = i % S.N; ivice.forEach((f, q) => { const [d, v] = f(j); poz.push(S.x[j] - Math.cos(S.h[j]) * d, S.y[j] + v, S.z[j] + Math.sin(S.h[j]) * d); uv.push(q / (n - 1), i / S.N * pov); }); }
+  for (let i = 0; i < S.N; i++) for (let q = 0; q < n - 1; q++) { const a = i * n + q, b = a + n; ind.push(a, a + 1, b, b, a + 1, b + 1); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(poz, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(ind); g.computeVertexNormals();
+  const o = new THREE.Mesh(g, mat); o.receiveShadow = true; o.frustumCulled = false; return o;
+}
+
+const NEBO_V = 'varying vec3 p; void main(){ p=normalize(position); vec4 q=projectionMatrix*modelViewMatrix*vec4(position,1.); gl_Position=q.xyww; }';
+const NEBO_F = `varying vec3 p; uniform vec3 a,b,c,s,sb; uniform float t,pol,zv;
+float h(vec3 q){ return fract(sin(dot(q,vec3(12.98,78.23,37.71)))*43758.5); }
+void main(){ float y=max(p.y,0.); vec3 k=mix(c,b,smoothstep(0.,.28,y)); k=mix(k,a,smoothstep(.2,.85,y));
+ float d=max(dot(p,s),0.); k+=sb*(pow(d,900.)*2.+pow(d,18.)*.22);
+ if(zv>0.){ vec3 q=floor(p*140.); float r=h(q); vec3 f=fract(p*140.)-.5; k+=step(1.-.0035*zv,r)*smoothstep(.35,.0,length(f))*smoothstep(.02,.3,p.y+(zv>2.?1.:0.))*(.6+.4*sin(t*2.+r*90.)); }
+ if(pol>0.) for(int i=0;i<3;i++){ float f=float(i), u=atan(p.x,p.z)*2.+f*1.7; float w=.32+f*.13+.07*sin(u*2.3+t*.25+f)+.03*sin(u*7.-t*.4); float z=y-w; k+=mix(vec3(.1,1.,.55),vec3(.55,.3,1.),clamp(z*5.,0.,1.))*smoothstep(0.,.015,z)*exp(-z*9.)*(.35+.25*sin(u*11.+t)); }
+ gl_FragColor=vec4(k,1.);
+ #include <colorspace_fragment>
+}`;
+const boja = h => new THREE.Color(h);
+
+function napraviNebo(n, sunce, o = {}) {
+  const m = new THREE.ShaderMaterial({ vertexShader: NEBO_V, fragmentShader: NEBO_F, side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { a: { value: boja(n[0]) }, b: { value: boja(n[1]) }, c: { value: boja(n[2]) }, s: { value: new THREE.Vector3(...sunce[2]).normalize() }, sb: { value: boja(sunce[0]) }, t: { value: 0 }, pol: { value: o.polarna || 0 }, zv: { value: o.zvezde || 0 } } });
+  const g = new THREE.Mesh(new THREE.SphereGeometry(1000, 32, 20), m); g.frustumCulled = false; g.renderOrder = -1; return g;
+}
+
+// Pahulje, pepeo ili mehurići: tačke u kocki koja prati kameru
+function napraviPadavine(vrsta, broj) {
+  const p = new Float32Array(broj * 3); for (let i = 0; i < p.length; i++) p[i] = Math.random();
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3));
+  const [b, v, vel] = { sneg: ['#ffffff', -.05, 130], pepeo: ['#ff9a5a', .03, 90], mehurici: ['#c8fff8', .05, 150] }[vrsta];
+  const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { t: { value: 0 }, k: { value: new THREE.Vector3() }, b: { value: boja(b) }, r: { value: 1 } },
+    vertexShader: `uniform float t,r; uniform vec3 k; varying float a; void main(){ vec3 q=position+vec3(sin(t*.7+position.y*20.)*.012, t*${v.toFixed(3)}*(.6+position.x), cos(t*.5+position.x*20.)*.012); vec3 w=(fract(q-k/60.)-.5)*60.+k; vec4 e=viewMatrix*vec4(w,1.); a=smoothstep(30.,18.,-e.z)*smoothstep(1.,4.,-e.z); gl_Position=projectionMatrix*e; gl_PointSize=min(${vel}.*r/-e.z*(.5+position.z),14.*r); }`,
+    fragmentShader: `uniform vec3 b; varying float a; void main(){ float d=length(gl_PointCoord-.5); gl_FragColor=vec4(b,a*${vrsta === 'mehurici' ? 'smoothstep(.5,.42,d)*(.25+smoothstep(.25,.45,d))' : 'smoothstep(.5,.15,d)'}*.9); }` });
+  const o = new THREE.Points(g, m); o.frustumCulled = false; return o;
+}
+
+const SPONZORI = ['BUREK PETROL', 'KAFA TURBO', 'ŠLJIVA OKTAN', 'ĆEVAP RACING', 'AJVAR MOTORSPORT', 'KIFLA GUME'];
+
+function napraviStazu(def, S) {
+  const g = new THREE.Group(), R = slucaj(def.id.length * 97 + S.N), obj = { g, vreme: [] }, zima = PRAZNIK && !['okean', 'svemir', 'vulkan', 'plaza', 'pustinja'].includes(def.id);
+  const tloB = PRAZNIK || !def.tloInace ? def.tlo : def.tloInace;
+  // put, ivičnjaci, bankine, ograda
+  const [pr, pg, pb] = boja(def.put).toArray().map(v => Math.round(Math.pow(v, 1 / 2.2) * 255));
+  const put = platno(256, 512, (x, w, h) => {
+    x.fillStyle = def.put; x.fillRect(0, 0, w, h); for (let i = 0; i < 9000; i++) { const q = (Math.random() - .5) * 26; x.fillStyle = `rgb(${pr + q | 0},${pg + q | 0},${pb + q | 0})`; x.fillRect(Math.random() * w, Math.random() * h, 2, 2); }
+    x.fillStyle = 'rgba(0,0,0,.13)'; x.fillRect(w * .28, 0, w * .12, h); x.fillRect(w * .6, 0, w * .12, h);
+    x.fillStyle = def.ivice || '#f2f2ee'; x.fillRect(5, 0, 5, h); x.fillRect(w - 10, 0, 5, h); x.fillStyle = 'rgba(255,255,255,.5)'; for (const y of [0, .5]) x.fillRect(w / 2 - 2, h * y, 4, h * .22);
+  });
+  g.add(traka(S, [-POLA, -POLA / 3, POLA / 3, POLA].map(d => () => [d, .02]), 24, new THREE.MeshLambertMaterial({ map: put, side: THREE.DoubleSide })));
+  const kr = S.k.map((_, i) => { let m = 0; for (let j = -5; j < 6; j++) m = Math.max(m, Math.abs(S.k[mod(i + j, S.N)])); return stegni((m - .006) * 160, 0, 1.3); });
+  const ivicnjak = platno(8, 64, (x, w, h) => { x.fillStyle = '#f5f5f2'; x.fillRect(0, 0, w, h); x.fillStyle = def.id === 'slatkisi' ? '#ff4fa3' : '#d3202f'; x.fillRect(0, 0, w, h / 2); });
+  const mi = new THREE.MeshLambertMaterial({ map: ivicnjak, side: THREE.DoubleSide }), mr = new THREE.MeshLambertMaterial({ color: def.rub, side: THREE.DoubleSide });
+  const reklame = platno(2048, 64, (x, w, h) => { x.save(); x.translate(w, 0); x.scale(-1, 1); x.restore(); const n = SPONZORI.length + (PRAZNIK ? 2 : 0), W = w / n; [...SPONZORI, 'SREĆNA NOVA GODINA', 'SREĆAN BOŽIĆ'].slice(0, n).forEach((s, i) => { x.fillStyle = [CRVENO, '#ffffff', ZELENO][i % 3]; x.fillRect(i * W, 0, W + 1, h); x.fillStyle = i % 3 === 1 ? CRVENO : '#fff'; x.font = 'italic 800 34px "Barlow Condensed",sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(s, (i + .5) * W, h / 2 + 2, W * .92); }); });
+  reklame.center.set(.5, .5);
+  for (const s of [-1, 1]) {
+    g.add(traka(S, [i => [s * POLA, .025], i => [s * (POLA + kr[i]), .025 + kr[i] * .05]], 5, mi));
+    g.add(traka(S, [() => [s * POLA, .01], () => [s * ZID, .01]], 20, mr));
+    const zid = traka(S, [() => [s * ZID, 0], () => [s * ZID, 1.15]], 72, new THREE.MeshLambertMaterial({ map: reklame, side: THREE.DoubleSide, emissive: '#ffffff', emissiveMap: reklame, emissiveIntensity: .18 }));
+    const u = zid.geometry.attributes.uv; for (let i = 0; i < u.count; i++) { const a = u.getX(i), b = u.getY(i); u.setXY(i, s > 0 ? -b : b, a); } g.add(zid);
+    if (def.ivice) g.add(traka(S, [() => [s * (ZID - .15), 1.15], () => [s * (ZID + .15), 1.3]], 20, new THREE.MeshBasicMaterial({ color: def.ivice, side: THREE.DoubleSide })));
+    if (def.tlo) g.add(traka(S, [() => [s * ZID, .02], () => [s * (ZID + 6), -.3], () => [s * (ZID + 16), -3.4]], 20, new THREE.MeshLambertMaterial({ color: tloB[0], side: THREE.DoubleSide })));
+    else g.add(traka(S, [() => [s * ZID, 0], () => [s * (ZID - 3), -2.2], () => [0, -2.8]], 20, new THREE.MeshLambertMaterial({ color: '#232650', side: THREE.DoubleSide })));
+  }
+  // teren
+  const najblizi = (x, z) => { let b = 1e9, j = 0; for (let i = 0; i < S.N; i += 2) { const q = (S.x[i] - x) ** 2 + (S.z[i] - z) ** 2; if (q < b) { b = q; j = i; } } return [Math.sqrt(b), j]; };
+  const A = Math.abs(def.neravnine || 0), sum = (x, z) => (Math.sin(x * .011 + 1.3) * Math.cos(z * .013) + .5 * Math.sin(x * .027 + z * .021) + .25 * Math.sin(z * .06 - x * .045)) * .5 + .35;
+  const visina = (x, z, nb = najblizi(x, z)) => { const y = S.y[nb[1]], t = THREE.MathUtils.smoothstep(nb[0], 28, def.voda ? 72 : 130); return (y - 1.3) * (1 - t) + t * ((def.neravnine < 0 ? -A * .85 + A * .9 * sum(x, z) : A * sum(x, z) - (def.voda ? 15 : 0)) + y * (def.voda ? 0 : .4) - 1.5); };
+  const mx = Math.min(...S.x), Mx = Math.max(...S.x), mz = Math.min(...S.z), Mz = Math.max(...S.z), cx = (mx + Mx) / 2, cz = (mz + Mz) / 2, sir = Math.max(Mx - mx, Mz - mz) + 640;
+  if (def.tlo) {
+    const n = 130, t = new THREE.PlaneGeometry(sir, sir, n, n); t.rotateX(-PI / 2); t.translate(cx, 0, cz); const p = t.attributes.position, C = new Float32Array(p.count * 3), a = boja(tloB[0]), b = boja(tloB[1]), q = new THREE.Color();
+    for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i); p.setY(i, visina(x, z)); q.copy(a).lerp(b, stegni(sum(x * 2.3, z * 2.1) + (R() - .5) * .35, 0, 1)); q.toArray(C, i * 3); }
+    t.setAttribute('color', new THREE.BufferAttribute(C, 3)); t.computeVertexNormals(); g.add(new THREE.Mesh(t, new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true })));
+  }
+  if (def.voda) { const v = new THREE.Mesh(new THREE.PlaneGeometry(5000, 5000), def.lava ? new THREE.MeshBasicMaterial({ color: def.voda }) : new THREE.MeshStandardMaterial({ color: def.voda, roughness: .12, metalness: .3 })); v.rotation.x = -PI / 2; v.position.set(cx, def.neravnine < 0 ? -4.2 : -3, cz); g.add(v); }
+  if (def.planine) { const d = []; for (let i = 0; i < 30; i++) { const u = i / 30 * PI * 2, r = sir * .62 + R() * 120, h = 90 + R() * 130, o = { x: Math.cos(u) * r, z: Math.sin(u) * r, ry: R() * 3, n: 6 }; d.push(kupa(h * .95, h, def.planine[0], { ...o, y: h / 2 - 14 }), kupa(h * .34, h * .36, def.planine[1], { ...o, y: h * .82 - 13 })); } const o = new THREE.Mesh(spoji(d), matUkras); g.add(o); }
+  if (def.planete) for (const [x, y, z, r, b, pr] of [[-420, 260, 700, 170, '#d9b27a', 1], [600, 190, -300, 70, '#e0654a', 0], [120, 420, -700, 46, '#7fc4ff', 0]]) { const p = new THREE.Mesh(new THREE.SphereGeometry(r, 40, 24), new THREE.MeshLambertMaterial({ color: b, fog: false })); p.position.set(cx + x, y, cz + z); g.add(p); if (pr) { const q = new THREE.Mesh(new THREE.RingGeometry(r * 1.3, r * 2.1, 80), new THREE.MeshBasicMaterial({ color: '#f0d9ac', side: THREE.DoubleSide, transparent: true, opacity: .55, fog: false })); q.rotation.set(-1.25, .3, 0); q.position.copy(p.position); g.add(q); } }
+
+  // ukrasi pored puta, po grupama istih modela
+  const zauzeto = [], grupa = (naziv, o, mesta) => {
+    const nv = naziv === 'soliter' ? 8 : naziv === 'kuca' ? 6 : 3, po = Array.from({ length: nv }, () => []); mesta.forEach((m, i) => po[i % nv].push(m));
+    po.forEach((l, v) => { if (!l.length) return; const d = [], s = []; UKRASI[naziv](d, s, v, { ...o, sneg: zima });
+      for (const [q, mat] of [[d, matUkras], [s, matSija]]) if (q.length) { const im = new THREE.InstancedMesh(spoji(q), mat, l.length); l.forEach(([x, y, z, h, k], i) => im.setMatrixAt(i, _m.compose(_p.set(x, y, z), _q.setFromEuler(_e.set(0, h, 0)), _s.setScalar(k)))); im.frustumCulled = false; g.add(im); } });
+  };
+  const slobodno = (x, z, r) => najblizi(x, z)[0] > ZID + r && !zauzeto.some(q => (q[0] - x) ** 2 + (q[1] - z) ** 2 < (q[2] + r) ** 2);
+  const poluprecnik = { kuca: 7, soliter: 9, brvnara: 6, mesa: 22, piramida: 34, koliba: 5, medenjak: 6, radionica: 8, brod: 10, iglo: 5 };
+  const pravoSada = PRAZNIK ? def.rekviziti : def.rekviziti.filter(r => r[0] !== 'ledara');
+  for (const [naziv, o] of pravoSada) {
+    const mesta = [], r = poluprecnik[naziv] || 1.2;
+    if (o.niz) for (let i = 0; i < S.N; i += Math.max(1, Math.round(o.niz / KORAK))) for (const s of [-1, 1]) {
+      const d = s * (ZID + o.od + (r > 4 ? R() * 2 : 0)), x = S.x[i] - Math.cos(S.h[i]) * d, z = S.z[i] + Math.sin(S.h[i]) * d;
+      if (r < 4 ? najblizi(x, z)[0] > ZID + 1 : slobodno(x, z, r)) { mesta.push([x, S.y[i] - .6, z, S.h[i] + s * PI / 2, 1]); if (r > 4) zauzeto.push([x, z, r]); }
+    } else for (let n = 0, pok = 0; n < o.broj && pok < o.broj * 6; pok++) {
+      const i = Math.floor(R() * S.N), s = R() < .5 ? -1 : 1, d = s * (ZID + r + o.od + R() * R() * (o.do - o.od)), x = S.x[i] - Math.cos(S.h[i]) * d, z = S.z[i] + Math.sin(S.h[i]) * d;
+      if (!slobodno(x, z, r)) continue; const y = o.lebdi ? S.y[i] + (R() - .45) * o.lebdi * 2 : visina(x, z) - .2;
+      if (def.voda && !o.lebdi && y < -3) continue;
+      if (r > 4) zauzeto.push([x, z, r]); mesta.push([x, y, z, r > 4 ? S.h[i] + s * PI / 2 : R() * 6, .75 + R() * .6]); n++;
+    }
+    grupa(naziv, o, mesta);
+  }
+  // sijalice na ogradi i svetleći lukovi preko puta
+  if (PRAZNIK) {
+    const im = new THREE.InstancedMesh(new THREE.OctahedronGeometry(.17), new THREE.MeshBasicMaterial(), S.N * 2), c = new THREE.Color();
+    for (let i = 0; i < S.N; i++) for (const s of [0, 1]) { const d = (s ? 1 : -1) * ZID; im.setMatrixAt(i * 2 + s, _m.makeTranslation(S.x[i] - Math.cos(S.h[i]) * d, S.y[i] + 1.32, S.z[i] + Math.sin(S.h[i]) * d)); im.setColorAt(i * 2 + s, c.set(SIJALICE[i % 5])); }
+    im.frustumCulled = false; g.add(im); obj.vreme.push(t => { im.material.color.setScalar(.78 + .22 * Math.sin(t * 4)); });
+    const d = [], s = []; for (const q of [-1, 1]) { for (let j = 0; j < 9; j++) d.push(valjak(.3, .3, 1, j % 2 ? '#fff' : CRVENO, { x: q * (ZID + .6), y: j + .5, n: 8 })); d.push(kugla(.55, ZLATO, { x: q * (ZID + .6), y: 9.3 })); }
+    for (let j = 0; j <= 30; j++) { const t = j / 30 * 2 - 1, y = 8.8 - (1 - t * t) * 1.6; d.push(kugla(.42, j % 2 ? '#1f7a48' : '#2a955a', { x: t * (ZID + .4), y, n: 0 })); if (j % 2) s.push(kugla(.26, SIJALICE[(j >> 1) % 5], { x: t * (ZID + .4), y: y - .45, z: .2, n: 0 })); }
+    s.push(deo(new THREE.OctahedronGeometry(1.1), '#ffe27a', { y: 6.3, sz: .4 }));
+    const n = Math.floor(S.N / 32) - 1; for (const [q, mat] of [[d, matUkras], [s, matSija]]) { const l = new THREE.InstancedMesh(spoji(q), mat, n); for (let i = 0; i < n; i++) { const j = Math.floor((i + 1) * S.N / (n + 1)); l.setMatrixAt(i, _m.compose(_p.set(S.x[j], S.y[j], S.z[j]), _q.setFromEuler(_e.set(0, S.h[j], 0)), _s.setScalar(1))); } l.frustumCulled = false; g.add(l); }
+    // Deda Mrazove sanke kruže iznad staze
+    const z = [], zs = []; z.push(kutija(2, 1, 4, CRVENO, { y: .8 }), kutija(2.2, .3, 4.2, ZLATO, { y: 1.35 }), kugla(.8, CRVENO, { y: 2.1, z: .4, n: 2 }), kugla(.45, '#f2c9a8', { y: 3, z: .5 }), kugla(.4, '#fff', { y: 2.75, z: .8 }), kugla(1.1, '#8a5a2f', { y: 2, z: -1.2 })); kapa(z, .42, 3.35, 0, .45);
+    for (const x of [-.9, .9]) z.push(cev([x, .1, -2.2], [x, .1, 2.6], .08, ZLATO)); for (let i = 0; i < 6; i++) { const x = i % 2 ? .8 : -.8, Z = 5 + (i >> 1) * 2.8; z.push(kutija(.55, .8, 1.7, '#8a5a2f', { x, y: 1.4, z: Z }), kutija(.35, .45, .6, '#9a6a3a', { x, y: 2.1, z: Z + 1 }), cev([x, 2.3, Z + .9], [x - .4, 3, Z + .7], .05, '#5a3a22'), cev([x, 2.3, Z + .9], [x + .4, 3, Z + .7], .05, '#5a3a22')); if (i > 3) zs.push(kugla(.15, '#ff2a2a', { x, y: 2.1, z: Z + 1.4 })); }
+    for (let i = 0; i < 26; i++) zs.push(kugla(.12 + .1 * (1 - i / 26), '#ffe9a8', { x: Math.sin(i * 2.1) * .9, y: .5 + Math.cos(i * 1.7) * .6, z: -3 - i * .8, n: 0 }));
+    const sa = new THREE.Group(); sa.add(new THREE.Mesh(spoji(z), matUkras), new THREE.Mesh(spoji(zs), matSija)); sa.scale.setScalar(2.2); g.add(sa);
+    obj.vreme.push(t => { const u = -t * .09, r = sir * .22; sa.position.set(cx + Math.sin(u) * r, 62 + Math.sin(t * .5) * 5, cz + Math.cos(u) * r); sa.rotation.set(0, u - PI / 2, Math.sin(t * .8) * .06); });
+  }
+  // start: šahovnica, kapija sa pet svetala, tribine
+  const sah = platno(128, 32, (x, w, h) => { for (let i = 0; i < 16; i++) for (let j = 0; j < 4; j++) { x.fillStyle = (i + j) % 2 ? '#111' : '#fff'; x.fillRect(i * 8, j * 8, 8, 8); } });
+  const poz = (o, i, d, v) => { const j = mod(i, S.N); o.position.set(S.x[j] - Math.cos(S.h[j]) * d, S.y[j] + v, S.z[j] + Math.sin(S.h[j]) * d); o.rotation.y = S.h[j]; g.add(o); return o; };
+  const ls = new THREE.PlaneGeometry(POLA * 2, 3); ls.rotateX(-PI / 2); poz(new THREE.Mesh(ls, new THREE.MeshLambertMaterial({ map: sah })), 0, 0, .05);
+  const kap = []; for (const q of [-1, 1]) kap.push(kutija(1, 8.5, 1, PRAZNIK ? CRVENO : '#23262c', { x: q * (ZID + .8), y: 4.2 })); kap.push(kutija(ZID * 2 + 3, 2, 1.2, PRAZNIK ? CRVENO : '#23262c', { y: 9 })); if (zima) kap.push(kutija(ZID * 2 + 3.4, .4, 1.6, '#fff', { y: 10.1 }));
+  kap.push(kutija(8, 1.5, .5, '#0c0d10', { y: 7.2, z: -.6 })); poz(new THREE.Mesh(spoji(kap), matUkras), 0, 0, 0);
+  const natpis = platno(1024, 96, (x, w, h) => { x.fillStyle = PRAZNIK ? CRVENO : '#23262c'; x.fillRect(0, 0, w, h); x.fillStyle = '#fff'; x.font = 'italic 800 78px "Barlow Condensed",sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText((PRAZNIK ? 'SREĆNI PRAZNICI  ·  ' : '') + def.ime.toUpperCase(), w / 2, h / 2 + 4, w * .94); });
+  const nt = new THREE.PlaneGeometry(20, 1.9); nt.rotateY(PI); nt.translate(0, 9, -.62); poz(new THREE.Mesh(nt, new THREE.MeshBasicMaterial({ map: natpis })), 0, 0, 0);
+  obj.svetla = []; for (let i = 0; i < 5; i++) { const q = new THREE.SphereGeometry(.52, 14, 10); q.translate((2 - i) * 1.5, 7.2, -.85); obj.svetla.push(poz(new THREE.Mesh(q, new THREE.MeshBasicMaterial({ color: '#2a0a0a' })), 0, 0, 0)); }
+  const tr = [], pub = []; for (let r = 0; r < 6; r++) { tr.push(kutija(30, 1, 1.6, r % 2 ? '#c9d0da' : '#e4e8ee', { y: 1 + r * .9, z: -r * 1.6 })); for (let i = 0; i < 32; i++) if (R() < .85) { const b = BOJE[Math.floor(R() * 24)], x = -14.5 + i * .93; pub.push(kutija(.5, .8, .4, b, { x, y: 1.9 + r * .9, z: -r * 1.6 }), kugla(.24, ['#f2c9a8', '#c98d62', '#8a5a3c'][i % 3], { x, y: 2.5 + r * .9, z: -r * 1.6, n: 0 })); if (PRAZNIK && R() < .3) pub.push(kupa(.26, .5, CRVENO, { x, y: 2.85 + r * .9, z: -r * 1.6, n: 6 })); } }
+  tr.push(kutija(31, .4, 11, PRAZNIK ? CRVENO : '#1f5fd0', { y: 10.5, z: -4.5 }), kutija(.5, 10, .5, '#8a93a0', { x: -15, y: 5, z: -9 }), kutija(.5, 10, .5, '#8a93a0', { x: 15, y: 5, z: -9 }));
+  const gt = spoji(tr), gp = spoji(pub), publika = []; for (const [i, s] of [[-14, 1], [-5, 1], [-14, -1], [-5, -1], [6, 1], [6, -1]]) for (const q of [gt, gp]) { const o = poz(new THREE.Mesh(q, matUkras), i, s * (ZID + 2.5), -.4); o.rotation.y += s * PI / 2; if (q === gp) publika.push(o); }
+  obj.vreme.push(t => publika.forEach((o, i) => o.scale.y = 1 + Math.abs(Math.sin(t * 5 + i * 1.3)) * .035));
+  // svetlo
+  const [sb, sj, sm] = def.sunce, sun = new THREE.DirectionalLight(sb, sj); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); const sc = sun.shadow.camera; sc.left = sc.bottom = -26; sc.right = sc.top = 26; sc.near = 1; sc.far = 160; sun.shadow.bias = -.0012; sun.shadow.normalBias = .03;
+  obj.sunce = sun; obj.smer = new THREE.Vector3(...sm).normalize(); g.add(sun, sun.target, new THREE.HemisphereLight(...def.ambijent));
+  obj.nebo = napraviNebo(def.nebo, def.sunce, def); g.add(obj.nebo); obj.magla = new THREE.Fog(...def.magla);
+  const pad = def.pepeo ? 'pepeo' : def.mehurici ? 'mehurici' : def.sneg && PRAZNIK || def.id === 'planina' || def.id === 'pol' ? 'sneg' : PRAZNIK && def.id !== 'svemir' ? 'sneg' : null;
+  if (pad) { obj.pad = napraviPadavine(pad, pad === 'sneg' && !zima ? 350 : 1100); g.add(obj.pad); }
+  obj.osvezi = (t, kam, r) => { obj.nebo.position.copy(kam.position); obj.nebo.material.uniforms.t.value = t; if (obj.pad) { const u = obj.pad.material.uniforms; u.t.value = t; u.k.value.copy(kam.position); u.r.value = r; } obj.vreme.forEach(f => f(t)); };
+  return obj;
+}
+function baciStazu(o) { o.g.traverse(q => { if (q.isMesh || q.isPoints) { q.geometry.dispose(); if (q.material !== matUkras && q.material !== matSija) { q.material.map?.dispose(); q.material.dispose(); } if (q.isInstancedMesh) q.dispose(); } }); o.sunce.shadow.map?.dispose(); o.g.removeFromParent(); }
