@@ -248,6 +248,8 @@ function napraviBolid(k, bolid, fino) {
     const nosac = new THREE.Group(), v = new THREE.Group(), m = new THREE.Mesh(prednji ? gp : gz, matObican); m.castShadow = true;
     if (x < 0) m.rotation.y = PI; v.add(m); nosac.add(v); nosac.position.set(x, .37, z); g.add(nosac); tockovi.push({ nosac, v, prednji });
   }
+  // tamna mrlja ispod poda, da bolid ne lebdi kad nema oštrog sunca
+  const dno = new THREE.Mesh(new THREE.PlaneGeometry(2.9, 6.3).rotateX(-PI / 2), new THREE.MeshBasicMaterial({ map: mekKrug(), color: '#000', transparent: true, opacity: .72, depthWrite: false, fog: false, polygonOffset: true, polygonOffsetFactor: -3 })); dno.position.y = .03; g.add(dno);
   let neon = null;
   if (k.neon) { neon = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 6.4), new THREE.MeshBasicMaterial({ map: mekKrug(), color: k.neon, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: .9 })); neon.rotation.x = -PI / 2; neon.position.y = .06; g.add(neon); }
   g.userData = { kos, tockovi, svetlo, plamen: plamen.map(p => [p[0], p[1] + dy, p[2]]) };

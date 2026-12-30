@@ -35,6 +35,14 @@ const CEST = 420, cest = (() => {
     prsni(x, y, z, broj, brz, boje, o = {}) { for (let i = 0; i < broj; i++) { const a = Math.random() * 6.28, e = Math.random() * 1.6 - .3; this.dodaj(x, y, z, Math.cos(a) * brz * Math.random(), Math.sin(e) * brz * .8, Math.sin(a) * brz * Math.random(), .4 + Math.random() * .7, 160 + Math.random() * 160, boje[i % boje.length], { pad: 12, ...o }); } } };
 })();
 
+// ---------- crte brzine: u prostoru kamere, pa ne zavise od staze ----------
+const linije = (() => {
+  const n = 46, p = [], q = [], ind = [], g = new THREE.BufferGeometry(); for (let i = 0; i < n; i++) { const a = Math.random() * 6.28, r = 3.2 + Math.random() * 4, f = Math.random(); for (const [z, s] of [[0, -1], [0, 1], [1, -1], [1, 1]]) { p.push(a, r, f); q.push(z, s); } ind.push(i * 4, i * 4 + 1, i * 4 + 2, i * 4 + 2, i * 4 + 1, i * 4 + 3); }
+  g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('q', new THREE.Float32BufferAttribute(q, 2)); g.setIndex(ind);
+  const o = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, depthTest: false, side: THREE.DoubleSide, uniforms: { t: { value: 0 }, j: { value: 0 } }, vertexShader: 'attribute vec2 q; uniform float t; varying float a; void main(){ float z=fract(position.z-t); vec2 u=vec2(cos(position.x),sin(position.x)); a=smoothstep(0.,.35,z)*(1.-q.x); vec2 w=u*position.y+vec2(-u.y,u.x)*q.y*.014; gl_Position=projectionMatrix*vec4(w,-3.-z*34.+(q.x-.5)*7.,1.); }', fragmentShader: 'uniform float j; varying float a; void main(){ gl_FragColor=vec4(1.,1.,1.,a*j); }' })); o.frustumCulled = false; o.renderOrder = 5; return o;
+})();
+const MIRNO = matchMedia('(prefers-reduced-motion: reduce)');
+
 // ---------- komande ----------
 const ulaz = { levo: 0, desno: 0, gas: 0, koc: 0, turbo: 0, pad: 0, nagib: 0, nula: 0, nagibKad: 0, taster: {} };
 // Prst može da klizi sa dugmeta na dugme. Ako je krenuo sa gasa, gas ostaje pritisnut i na turbu i na moći.
@@ -96,12 +104,13 @@ const strelice = platno(64, 128, (x, w, h) => { x.fillStyle = '#ff7a00'; x.fillR
 function pokreniTrku(stazaId, tezina, krugova, proba) {               // proba: bolid iz salona, za jednu trku
   if (IG) ocistiTrku();
   const def = STAZE.find(s => s.id === stazaId), P = uzorkuj(def), T = novaTrka({ staza: def, putanja: P, krugova, tezina, igrac: proba ? { bolid: proba, izgled: pocetniIzgled(proba) } : { bolid: bolidPo(S.izabran), izgled: izgledSada(), s: snaga(bolidPo(S.izabran), S.nadogradnje[S.izabran]) }, seme: Date.now() % 1e6 });
-  const sc = new THREE.Scene(), st = napraviStazu(def, P); sc.add(st.g, cest.o); sc.fog = st.magla; sc.environment = odraz;
+  const sc = new THREE.Scene(), st = napraviStazu(def, P); sc.add(st.g, cest.o, linije); sc.fog = st.magla; const nebo = odrazNeba(def); sc.environment = nebo.texture;
   const vis = T.kola.map(k => { const g = napraviBolid(k.izgled, k.bolid, k === T.igrac), o = new THREE.Mesh(new THREE.SphereGeometry(3, 20, 14), new THREE.MeshBasicMaterial({ color: '#7dffb0', transparent: true, opacity: .25, depthWrite: false })); o.scale.set(.6, .5, 1); o.position.y = .5; o.visible = false; g.add(o); g.rotation.order = 'YXZ'; sc.add(g); return { g, o, okret: 0, vel: 1, tocak: 0, nag: 0 }; });
   const inst = (geo, mat, n) => { const m = new THREE.InstancedMesh(geo, mat, n); m.frustumCulled = false; sc.add(m); return m; };
-  IG = { proba, def, P, T, sc, st, vis, kutije: inst(poklonGeo, matPredmet, T.kutije.length), novcici: inst(novcicGeo, matZlato, T.novcici.length), rakete: inst(raketaGeo, matPredmet, 8), grudve: inst(grudvaGeo, matPredmet, 24), mrlje: inst(new THREE.CircleGeometry(1.7, 20).rotateX(-PI / 2), new THREE.MeshStandardMaterial({ color: PRAZNIK ? '#a8e6ff' : '#0c0d10', roughness: .05, metalness: .4, transparent: true, opacity: .85, polygonOffset: true, polygonOffsetFactor: -2 }), 24),
+  IG = { nebo, proba, def, P, T, sc, st, vis, kutije: inst(poklonGeo, matPredmet, T.kutije.length), novcici: inst(novcicGeo, matZlato, T.novcici.length), rakete: inst(raketaGeo, matPredmet, 8), grudve: inst(grudvaGeo, matPredmet, 24), tragovi: inst(new THREE.PlaneGeometry(.34, 1).rotateX(-PI / 2), new THREE.MeshBasicMaterial({ color: '#08080c', transparent: true, opacity: .3, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }), 700), tragN: 0, mrlje: inst(new THREE.CircleGeometry(1.7, 20).rotateX(-PI / 2), new THREE.MeshStandardMaterial({ color: PRAZNIK ? '#a8e6ff' : '#0c0d10', roughness: .05, metalness: .4, transparent: true, opacity: .85, polygonOffset: true, polygonOffsetFactor: -2 }), 24),
     t: 0, faza: 'uvod', svetala: 0, pali: 3.1, kh: T.igrac.h, trese: 0, kraj: 0, smer: 0, hudT: 0, sp: [0, 0], bezNagiba: false, br: { zid: 0, start: 0 }, gasT: -9, gasPre: false, start: false };
   const pm = new THREE.MeshBasicMaterial({ map: strelice }); IG.pm = pm; for (const c of T.turbo) { const [x, y, z, h] = tacka(P, c.i, c.d), m = new THREE.Mesh(new THREE.PlaneGeometry(3.8, 5.5).rotateX(-PI / 2).rotateY(PI), pm); m.position.set(x, y + .06, z); m.rotation.set(-Math.atan(P.k ? (P.y[(c.i + 1) % P.N] - P.y[c.i]) / KORAK : 0), h, 0, 'YXZ'); sc.add(m); }
+  for (let i = 0; i < 700; i++) IG.tragovi.setMatrixAt(i, _m.makeScale(0, 0, 0));
   scena = sc; pauza = false; document.body.className = 'uTrci' + (PRAZNIK ? ' praznik' : ''); primeniKomande(); mapica(P); hud(true);
   if (naNagib() && !nagibRadi()) { IG.bezNagiba = true; primeniKomande(); poruka(TELEFON ? nagibRazlog || 'Nagib nije uključen, voziš volanom na ekranu' : '', 6); }
   else if (!S.savrsen) poruka('Pritisni gas tačno na zeleno', 3);
@@ -113,8 +122,8 @@ let budan = null; async function budi() { try { const b = await navigator.wakeLo
 function uspavaj() { budan?.release(); budan = null; }
 function ocistiTrku() {
   uspavaj();
-  Zvuk.prekini(); IG.vis.forEach(v => { v.g.remove(v.o); v.o.geometry.dispose(); v.o.material.dispose(); baciBolid(v.g); }); IG.sc.remove(cest.o); baciStazu(IG.st);
-  for (const k of ['kutije', 'novcici', 'rakete', 'grudve', 'mrlje']) IG[k].dispose(); IG.mrlje.geometry.dispose(); IG.mrlje.material.dispose(); IG.sc.traverse(o => { if (o.material === IG.pm) o.geometry.dispose(); }); IG.pm.dispose(); IG = null;
+  Zvuk.prekini(); IG.vis.forEach(v => { v.g.remove(v.o); v.o.geometry.dispose(); v.o.material.dispose(); baciBolid(v.g); }); IG.sc.remove(cest.o, linije); baciStazu(IG.st); IG.nebo.dispose();
+  for (const k of ['kutije', 'novcici', 'rakete', 'grudve', 'mrlje', 'tragovi']) IG[k].dispose(); for (const k of ['mrlje', 'tragovi']) { IG[k].geometry.dispose(); IG[k].material.dispose(); } IG.sc.traverse(o => { if (o.material === IG.pm) o.geometry.dispose(); }); IG.pm.dispose(); IG = null;
 }
 function primeniKomande() { const b = document.body.classList; b.toggle('nagib', naNagib()); b.toggle('autogas', !!S.pod.autoGas); }
 function promeniKameru() { S.pod.kamera = (S.pod.kamera + 1) % 3; sacuvaj(); }
@@ -174,7 +183,14 @@ function crtajTrku(dt) {
     const d = (k.x - kam.position.x) ** 2 + (k.z - kam.position.z) ** 2; if (d > 9000) return; const sn = Math.sin(k.h), cs = Math.cos(k.h), nit = k.nitro > 0 || k.turboRadi;
     if (nit && Math.random() < dt * 90) for (const p of u.plamen) { const x = k.x + sn * p[2] - cs * p[0], z = k.z + cs * p[2] + sn * p[0]; cest.dodaj(x, k.y + p[1], z, k.vx * .75, .4, k.vz * .75, .22, 330, k.izgled.trag, { rast: -900 }); cest.dodaj(x, k.y + p[1], z, k.vx * .8, .2, k.vz * .8, .12, 170, '#ffffff'); }
     if (k.zvezda > 0 && Math.random() < dt * 40) cest.prsni(k.x, k.y + .8, k.z, 1, 3, SIJALICE);
-    if ((k.van && k.f > 12 || k.vrti > 0 || Math.abs(k.l) > 4.6) && Math.random() < dt * 50) for (const q of [-.8, .8]) cest.dodaj(k.x - sn * 1.7 - cs * q, k.y + .2, k.z - cs * 1.7 + sn * q, k.vx * .3 + Math.random() * 2 - 1, 1.6 + Math.random() * 2, k.vz * .3 + Math.random() * 2 - 1, .6, 380, k.van ? IG.def.rub : '#d8d8d8', { rast: 500, a: .5 });
+    if ((k.van && k.f > 12 || k.vrti > 0 || Math.abs(k.l) > 4.6) && Math.random() < dt * 60) for (const q of [-.8, .8]) cest.dodaj(k.x - sn * 1.7 - cs * q, k.y + .2, k.z - cs * 1.7 + sn * q, k.vx * .3 + Math.random() * 2 - 1, 1.6 + Math.random() * 2, k.vz * .3 + Math.random() * 2 - 1, .6, 380, k.van ? IG.def.rub : '#d8d8d8', { rast: 900, a: .26 });
+    // tragovi guma pri klizanju, jakom kočenju i polasku
+    const guma = !k.van && (k.vrti > 0 || Math.abs(k.l) > 5 || k.koc && k.f > 34 || k.gas && k.f < 13 && k.f > 1);
+    if (!guma) v.trag = null; else {
+      const a = [k.x - sn * 1.6, k.y + .045, k.z - cs * 1.6], b = v.trag, r = b ? Math.hypot(a[0] - b[0], a[2] - b[2]) : 0;
+      if (b && r > 1.8 && r < 7) { const h = Math.atan2(a[0] - b[0], a[2] - b[2]); for (const q of [-.8, .8]) IG.tragovi.setMatrixAt(IG.tragN++ % 700, _m.compose(_p.set((a[0] + b[0]) / 2 - cs * q, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2 + sn * q), _q.setFromEuler(_e.set(-Math.atan2(a[1] - b[1], r), h, 0, 'YXZ')), _s.set(1, 1, r))); IG.tragovi.instanceMatrix.needsUpdate = true; }
+      if (!b || r > 1.8) v.trag = a;
+    }
   });
   const stavi = (o, i, x, y, z, ry, s, rx = 0) => o.setMatrixAt(i, _m.compose(_p.set(x, y, z), _q.setFromEuler(_e.set(rx, ry, 0, 'YXZ')), _s.setScalar(s)));
   T.kutije.forEach((c, i) => { const [x, y, z] = tacka(P, c.i, c.d); stavi(IG.kutije, i, x, y + 1.15 + Math.sin(IG.t * 2.5 + i) * .15, z, IG.t * 1.4 + i, c.van > 0 ? stegni(1 - c.van * 4, 0, 1) : 1); });
@@ -192,6 +208,7 @@ function crtajTrku(dt) {
   else { const s = Math.sin(IG.kh), c = Math.cos(IG.kh), g = m.nagib * dal; kam.position.set(m.x - s * dal + sl(), m.y + vis2 - g + sl(), m.z - c * dal + sl()); kam.lookAt(m.x + s * 5, m.y + .95 + m.nagib * 5, m.z + c * 5); kam.rotateZ(-m.st * .025); }
   const cf = 58 + m.f * .16 + (m.nitro > 0 || m.turboRadi ? 9 : 0); IG.fov = (IG.fov || cf) + (cf - (IG.fov || cf)) * dt * 5; const vf = uspravno ? stegni(2 * Math.atan(Math.tan(IG.fov * .42 * PI / 180) / kam.aspect) * 180 / PI, 60, 88) : IG.fov; if (Math.abs(kam.fov - vf) > .05) { kam.fov = vf; kam.updateProjectionMatrix(); }
   st.sunce.target.position.set(m.x, m.y, m.z); st.sunce.position.copy(st.sunce.target.position).addScaledVector(st.smer, 80); st.osvezi(IG.t, kam, visinaTacke());
+  { const u = linije.material.uniforms, c = MIRNO.matches || m.kraj ? 0 : stegni((m.f - 58) / 34, 0, .55) + (m.nitro > 0 || m.turboRadi ? .3 : 0); u.j.value += (c * .8 - u.j.value) * Math.min(1, dt * 5); u.t.value = (u.t.value + m.f * dt / 34) % 1; linije.visible = u.j.value > .01; }
   Zvuk.osvezi(T); hud();
   const na = Math.abs(ugao(m.ht - m.h)) > 2 && m.f > 3 && !m.kraj && !m.vrti; IG.smer = na ? IG.smer + dt : 0; if (IG.smer > 1.2) { poruka('Pogrešan smer'); IG.smer = 0; }
   if (IG.kraj > 0) { if (PRAZNIK && m.mesto <= 3 && Math.random() < dt * 3) cest.prsni(m.x + (Math.random() - .5) * 40, m.y + 10 + Math.random() * 10, m.z + (Math.random() - .5) * 40, 40, 14, SIJALICE, { pad: 6 }); const pre = IG.kraj; IG.kraj -= dt; if (IG.kraj <= 0 && pre > 0) { IG.kraj = -1; rezultati(IG); } }
@@ -204,7 +221,7 @@ let mapaCrtez; function mapica(P) {
   const put = new Path2D(); P.x.forEach((x, i) => put[i ? 'lineTo' : 'moveTo'](...f(x, P.z[i]))); put.closePath(); mapaCrtez = { x: c.getContext('2d'), f, put, n };
 }
 function hud(sve) {
-  const { T } = IG, m = T.igrac; $('kmh').textContent = Math.round(Math.abs(m.f) * 3.6); const brz = m.f < -.5 ? 'R' : T.krece ? m.brz : 'N'; if ($('stepen').textContent !== '' + brz) $('stepen').textContent = brz; $('obrtaji').style.transform = `scaleX(${stegni((m.rpm - 4000) / 14500, 0, 1).toFixed(3)})`; $('obrtaji').classList.toggle('crveno', m.rpm > 17000); $('mera').style.transform = `translateX(${(stegni(m.zeljeniSt, -1, 1) * 50).toFixed(1)}%)`; $('baterija').style.transform = `scaleX(${m.baterija.toFixed(3)})`;
+  const { T } = IG, m = T.igrac; $('kmh').textContent = Math.round(Math.abs(m.f) * 3.6); const brz = m.f < -.5 ? 'R' : T.krece ? m.brz : 'N'; if ($('stepen').textContent !== '' + brz) $('stepen').textContent = brz; $('obrtaji').style.clipPath = `inset(0 ${(100 - stegni((m.rpm - 4000) / 14500, 0, 1) * 100).toFixed(1)}% 0 0)`; $('mera').style.transform = `translateX(${(stegni(m.zeljeniSt, -1, 1) * 50).toFixed(1)}%)`; $('baterija').style.transform = `scaleX(${m.baterija.toFixed(3)})`;
   if (!sve && IG.t - IG.hudT < .1) return; IG.hudT = IG.t;
   $('mesto').textContent = m.mesto; $('krug').textContent = `Krug ${Math.min(T.krugova, Math.max(1, m.krug + 1))}/${T.krugova}`; $('vreme').textContent = T.krece ? vreme(m.kraj || T.t) : '0:00.00'; $('skupljeno').textContent = m.novcici; $('turbo').classList.toggle('prazan', m.baterija < .05);
   $('koc').classList.toggle('savet', T.krece && S.pod.pomoc && !m.kraj && !m.koc && m.f > dozvoljenaBrzina(IG.P, m) + 3);

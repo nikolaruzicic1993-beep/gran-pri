@@ -81,6 +81,13 @@ function napraviPadavine(vrsta, broj) {
   const o = new THREE.Points(g, m); o.frustumCulled = false; return o;
 }
 
+// Lak odražava nebo staze na kojoj se vozi; dve svetle ploče daju odsjaj kao u studiju.
+function odrazNeba(def) {
+  const s = new THREE.Scene(), n = napraviNebo(def.nebo, def.sunce), t = new THREE.Mesh(new THREE.CircleGeometry(900, 24).rotateX(-PI / 2), new THREE.MeshBasicMaterial({ color: boja(def.rub).multiplyScalar(.35) })); t.position.y = -12; s.add(n, t);
+  for (const [w, h, x, y, z, j] of [[26, 5, 0, 26, 0, 3.2], [6, 16, 27, 10, 6, 1.6], [6, 16, -27, 10, -4, 1.6]]) { const p = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: boja('#ffffff').lerp(boja(def.sunce[0]), .5).multiplyScalar(j), side: THREE.DoubleSide })); p.position.set(x, y, z); p.lookAt(0, 0, 0); s.add(p); }
+  const g = new THREE.PMREMGenerator(r3), c = g.fromScene(s, .02, .1, 2000); g.dispose(); s.traverse(o => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose(); } }); return c;
+}
+
 const SPONZORI = ['BUREK PETROL', 'KAFA TURBO', 'ŠLJIVA OKTAN', 'ĆEVAP RACING', 'AJVAR MOTORSPORT', 'KIFLA GUME'];
 
 function napraviStazu(def, S) {
@@ -90,14 +97,22 @@ function napraviStazu(def, S) {
   const [pr, pg, pb] = boja(def.put).toArray().map(v => Math.round(Math.pow(v, 1 / 2.2) * 255));
   const put = platno(256, 512, (x, w, h) => {
     x.fillStyle = def.put; x.fillRect(0, 0, w, h); for (let i = 0; i < 9000; i++) { const q = (Math.random() - .5) * 26; x.fillStyle = `rgb(${pr + q | 0},${pg + q | 0},${pb + q | 0})`; x.fillRect(Math.random() * w, Math.random() * h, 2, 2); }
-    x.fillStyle = 'rgba(0,0,0,.13)'; x.fillRect(w * .28, 0, w * .12, h); x.fillRect(w * .6, 0, w * .12, h);
+    for (let i = 0; i < 7; i++) { x.fillStyle = `rgba(${i % 2 ? '255,255,255' : '0,0,0'},.05)`; x.fillRect(Math.random() * w * .7, Math.random() * h, w * (.15 + Math.random() * .3), h * (.05 + Math.random() * .2)); }
+    x.lineWidth = 1.5; x.strokeStyle = 'rgba(0,0,0,.28)'; for (let i = 0; i < 6; i++) { let a = Math.random() * w, b = Math.random() * h; x.beginPath(); x.moveTo(a, b); for (let j = 0; j < 7; j++) x.lineTo(a += (Math.random() - .5) * 26, b += Math.random() * 16); x.stroke(); }
+    x.fillStyle = 'rgba(0,0,0,.2)'; x.fillRect(0, h * .5, w, 2);
+    for (const [a, b] of [[0, 1], [w, -1]]) { const q = x.createLinearGradient(a, 0, a + b * w * .16, 0); q.addColorStop(0, 'rgba(0,0,0,.3)'); q.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = q; x.fillRect(0, 0, w, h); }
     x.fillStyle = def.ivice || '#f2f2ee'; x.fillRect(5, 0, 5, h); x.fillRect(w - 10, 0, 5, h); x.fillStyle = 'rgba(255,255,255,.5)'; for (const y of [0, .5]) x.fillRect(w / 2 - 2, h * y, 4, h * .22);
   });
-  g.add(traka(S, [-POLA, -POLA / 3, POLA / 3, POLA].map(d => () => [d, .02]), 24, new THREE.MeshLambertMaterial({ map: put, side: THREE.DoubleSide })));
+  g.add(traka(S, [-POLA, -POLA / 3, POLA / 3, POLA].map(d => () => [d, .02]), 24, def.mokar ? new THREE.MeshStandardMaterial({ map: put, roughness: def.mokar, metalness: .12, side: THREE.DoubleSide }) : new THREE.MeshLambertMaterial({ map: put, side: THREE.DoubleSide })));
+  // guma utisnuta duž trkačke linije
+  const guma = platno(64, 4, (x, w, h) => { const q = x.createLinearGradient(0, 0, w, 0); [[0, 0], [.2, .34], [.36, .3], [.5, .14], [.64, .3], [.8, .34], [1, 0]].forEach(([a, b]) => q.addColorStop(a, `rgba(8,8,12,${b})`)); x.fillStyle = q; x.fillRect(0, 0, w, h); });
+  g.add(traka(S, [i => [S.linija[i] - 1.7, .03], i => [S.linija[i] + 1.7, .03]], 24, new THREE.MeshBasicMaterial({ map: guma, transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1 })));
   const kr = S.k.map((_, i) => { let m = 0; for (let j = -5; j < 6; j++) m = Math.max(m, Math.abs(S.k[mod(i + j, S.N)])); return stegni((m - .006) * 160, 0, 1.3); });
   const ivicnjak = platno(8, 64, (x, w, h) => { x.fillStyle = '#f5f5f2'; x.fillRect(0, 0, w, h); x.fillStyle = def.id === 'slatkisi' ? '#ff4fa3' : '#d3202f'; x.fillRect(0, 0, w, h / 2); });
-  const mi = new THREE.MeshLambertMaterial({ map: ivicnjak, side: THREE.DoubleSide }), mr = new THREE.MeshLambertMaterial({ color: def.rub, side: THREE.DoubleSide });
-  const reklame = platno(2048, 64, (x, w, h) => { x.save(); x.translate(w, 0); x.scale(-1, 1); x.restore(); const n = SPONZORI.length + (PRAZNIK ? 2 : 0), W = w / n; [...SPONZORI, 'SREĆNA NOVA GODINA', 'SREĆAN BOŽIĆ'].slice(0, n).forEach((s, i) => { x.fillStyle = [CRVENO, '#ffffff', ZELENO][i % 3]; x.fillRect(i * W, 0, W + 1, h); x.fillStyle = i % 3 === 1 ? CRVENO : '#fff'; x.font = 'italic 800 34px "Barlow Condensed",sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(s, (i + .5) * W, h / 2 + 2, W * .92); }); });
+  const mi = new THREE.MeshLambertMaterial({ map: ivicnjak, side: THREE.DoubleSide }), mr = new THREE.MeshLambertMaterial({ color: def.rub, side: THREE.DoubleSide, map: platno(64, 256, (x, w, h) => {
+    x.fillStyle = '#fff'; x.fillRect(0, 0, w, h); for (let i = 0; i < 1400; i++) { x.fillStyle = `rgba(0,0,0,${Math.random() * .07})`; x.fillRect(Math.random() * w, Math.random() * h, 2, 3); }
+    const q = x.createLinearGradient(0, 0, w, 0); q.addColorStop(0, 'rgba(0,0,0,.22)'); q.addColorStop(.25, 'rgba(0,0,0,0)'); q.addColorStop(.68, 'rgba(0,0,0,0)'); q.addColorStop(1, 'rgba(10,8,20,.36)'); x.fillStyle = q; x.fillRect(0, 0, w, h); }) });
+  const reklame = platno(2048, 64, (x, w, h) => { x.save(); x.translate(w, 0); x.scale(-1, 1); x.restore(); const n = SPONZORI.length + (PRAZNIK ? 2 : 0), W = w / n; [...SPONZORI, 'SREĆNA NOVA GODINA', 'SREĆAN BOŽIĆ'].slice(0, n).forEach((s, i) => { x.fillStyle = [CRVENO, '#ffffff', ZELENO][i % 3]; x.fillRect(i * W, 0, W + 1, h); x.fillStyle = i % 3 === 1 ? CRVENO : '#fff'; x.font = 'italic 800 34px "Barlow Condensed",sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(s, (i + .5) * W, h / 2 + 2, W * .92); }); const q = x.createLinearGradient(0, 0, 0, h); q.addColorStop(0, 'rgba(255,255,255,.35)'); q.addColorStop(.09, 'rgba(255,255,255,0)'); q.addColorStop(.6, 'rgba(0,0,0,0)'); q.addColorStop(1, 'rgba(0,0,0,.42)'); x.fillStyle = q; x.fillRect(0, 0, w, h); });
   reklame.center.set(.5, .5);
   for (const s of [-1, 1]) {
     g.add(traka(S, [i => [s * POLA, .025], i => [s * (POLA + kr[i]), .025 + kr[i] * .05]], 5, mi));
@@ -143,6 +158,15 @@ function napraviStazu(def, S) {
       if (r > 4) zauzeto.push([x, z, r]); mesta.push([x, y, z, r > 4 ? S.h[i] + s * PI / 2 : R() * 6, .75 + R() * .6]); n++;
     }
     grupa(naziv, o, mesta);
+    // krug svetla na putu ispod fenjera i reklama
+    if ((naziv === 'fenjer' || naziv === 'reklama') && mesta.length) {
+      const im = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-PI / 2), new THREE.MeshBasicMaterial({ map: mekKrug(), transparent: true, opacity: .34, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }), mesta.length), c = new THREE.Color();
+      mesta.forEach(([x, y, z, h], i) => { im.setMatrixAt(i, _m.compose(_p.set(x + Math.sin(h) * 6.5, y + .66, z + Math.cos(h) * 6.5), _q.setFromEuler(_e.set(0, h, 0)), _s.set(17, 1, 15))); im.setColorAt(i, c.set(naziv === 'fenjer' ? '#ffb45e' : ['#ff3fb0', '#3fd8ff', '#9a5cff'][i % 3])); }); im.frustumCulled = false; g.add(im);
+    }
+  }
+  if (def.oblaci) {
+    const d = []; for (let i = 0; i < 16; i++) { const u = (i + R() * .7) / 16 * PI * 2, r = 620 + R() * 260, y = 150 + R() * 130, v = 24 + R() * 26; for (let j = 0; j < 5; j++) d.push(kugla(v * (1 - Math.abs(j - 2) * .24), def.oblaci, { x: Math.cos(u) * r - Math.sin(u) * (j - 2) * v * .95, z: Math.sin(u) * r + Math.cos(u) * (j - 2) * v * .95, y: y + R() * v * .3, sy: .5, ry: R() * 3 })); }
+    const o = new THREE.Mesh(spoji(d), new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, fog: false, emissive: def.oblaci, emissiveIntensity: .42 })); o.position.set(cx, 0, cz); g.add(o); obj.vreme.push(t => { o.rotation.y = t * .003; });
   }
   // sijalice na ogradi i svetleći lukovi preko puta
   if (PRAZNIK) {
@@ -174,12 +198,12 @@ function napraviStazu(def, S) {
   const gt = spoji(tr), gp = spoji(pub), publika = []; for (const [i, s] of [[-14, 1], [-5, 1], [-14, -1], [-5, -1], [6, 1], [6, -1]]) for (const q of [gt, gp]) { const o = poz(new THREE.Mesh(q, matUkras), i, s * (ZID + 2.5), -.4); o.rotation.y += s * PI / 2; if (q === gp) publika.push(o); }
   obj.vreme.push(t => publika.forEach((o, i) => o.scale.y = 1 + Math.abs(Math.sin(t * 5 + i * 1.3)) * .035));
   // svetlo
-  const [sb, sj, sm] = def.sunce, sun = new THREE.DirectionalLight(sb, sj); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); const sc = sun.shadow.camera; sc.left = sc.bottom = -26; sc.right = sc.top = 26; sc.near = 1; sc.far = 160; sun.shadow.bias = -.0012; sun.shadow.normalBias = .03;
-  obj.sunce = sun; obj.smer = new THREE.Vector3(...sm).normalize(); g.add(sun, sun.target, new THREE.HemisphereLight(...def.ambijent));
+  const [sb, sj, sm] = def.sunce, sun = new THREE.DirectionalLight(sb, sj * 1.22); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); const sc = sun.shadow.camera; sc.left = sc.bottom = -26; sc.right = sc.top = 26; sc.near = 1; sc.far = 160; sun.shadow.bias = -.0012; sun.shadow.normalBias = .03;
+  obj.sunce = sun; obj.smer = new THREE.Vector3(...sm).normalize(); g.add(sun, sun.target, new THREE.HemisphereLight(def.ambijent[0], def.ambijent[1], def.ambijent[2] * .86));
   obj.nebo = napraviNebo(def.nebo, def.sunce, def); g.add(obj.nebo); obj.magla = new THREE.Fog(...def.magla);
   const pad = def.pepeo ? 'pepeo' : def.mehurici ? 'mehurici' : def.sneg && PRAZNIK || def.id === 'planina' || def.id === 'pol' ? 'sneg' : PRAZNIK && def.id !== 'svemir' ? 'sneg' : null;
   if (pad) { obj.pad = napraviPadavine(pad, pad === 'sneg' && !zima ? 350 : 1100); g.add(obj.pad); }
   obj.osvezi = (t, kam, r) => { obj.nebo.position.copy(kam.position); obj.nebo.material.uniforms.t.value = t; if (obj.pad) { const u = obj.pad.material.uniforms; u.t.value = t; u.k.value.copy(kam.position); u.r.value = r; } obj.vreme.forEach(f => f(t)); };
   return obj;
 }
-function baciStazu(o) { o.g.traverse(q => { if (q.isMesh || q.isPoints) { q.geometry.dispose(); if (q.material !== matUkras && q.material !== matSija) { q.material.map?.dispose(); q.material.dispose(); } if (q.isInstancedMesh) q.dispose(); } }); o.sunce.shadow.map?.dispose(); o.g.removeFromParent(); }
+function baciStazu(o) { o.g.traverse(q => { if (q.isMesh || q.isPoints) { q.geometry.dispose(); if (q.material !== matUkras && q.material !== matSija) { if (q.material.map !== _krug) q.material.map?.dispose(); q.material.dispose(); } if (q.isInstancedMesh) q.dispose(); } }); o.sunce.shadow.map?.dispose(); o.g.removeFromParent(); }

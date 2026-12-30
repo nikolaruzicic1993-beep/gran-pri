@@ -17,7 +17,7 @@ const novacHtml = () => `<div class="novac"><i class="nov"></i><b>${novcem(S.nov
 const traka2 = (naslov) => `<header><button class="nazad" data-a="nazad" aria-label="Nazad"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h2>${naslov}</h2>${novacHtml()}</header>`;
 function slicica(d) {
   const P = putanjaZa(d), a = Math.min(...P.x), b = Math.max(...P.x), c = Math.min(...P.z), e = Math.max(...P.z), r = 84 / Math.max((b - a) / 1.7, e - c), t = P.x.map((x, i) => i % 4 ? '' : `${(100 - (x - (a + b) / 2) * r).toFixed(1)},${(78 - (P.z[i] - (c + e) / 2) * r).toFixed(1)}`).filter(Boolean).join(' ');
-  return `<svg viewBox="0 0 200 156" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="n-${d.id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${d.nebo[0]}"/><stop offset=".6" stop-color="${d.nebo[1]}"/><stop offset="1" stop-color="${d.nebo[2]}"/></linearGradient></defs><rect x="-60" width="320" height="156" fill="url(#n-${d.id})"/><polygon points="${t}" fill="none" stroke="rgba(0,0,0,.4)" stroke-width="12" stroke-linejoin="round"/><polygon points="${t}" fill="none" stroke="${d.ivice || '#fff'}" stroke-width="6" stroke-linejoin="round"/></svg>`;
+  return `<i class="predeo" style="background:linear-gradient(${d.nebo[0]},${d.nebo[1]} 60%,${d.nebo[2]})"><img src="slike/${d.id}${PRAZNIK ? '' : '-obicno'}.jpg" alt=""><svg viewBox="0 0 200 156" aria-hidden="true"><polygon points="${t}" fill="none" stroke="rgba(0,0,0,.45)" stroke-width="20" stroke-linejoin="round"/><polygon points="${t}" fill="none" stroke="#fff" stroke-width="10" stroke-linejoin="round"/></svg></i>`;
 }
 const biraj = (ime, vr, sad, a) => `<div class="biraj" role="group" aria-label="${ime}">${vr.map(([v, t]) => `<button data-a="${a}" data-v="${v}" aria-pressed="${v === sad}">${t}</button>`).join('')}</div>`;
 
@@ -54,7 +54,7 @@ function deoHtml(d, k) {
 let stariKljuc = '';
 function crtaj() {
   const e = $('meni'), sk = e.querySelector('.delovi')?.scrollTop, sx = e.querySelector('.staze')?.scrollLeft, sg = e.querySelector('.grupe')?.scrollLeft, isti = stariKljuc === M.ekran + M.grupa, istiEkran = stariKljuc.startsWith(M.ekran); stariKljuc = M.ekran + M.grupa;
-  e.innerHTML = EKRANI[M.ekran](); e.hidden = false;
+  e.innerHTML = EKRANI[M.ekran](); e.hidden = false; if (!istiEkran) e.querySelector('.ploca')?.classList.add('ulaz');
   if (isti && sk) e.querySelector('.delovi').scrollTop = sk; if (istiEkran && sg) e.querySelector('.grupe').scrollLeft = sg; const st = e.querySelector('.staze'); if (st) istiEkran ? st.scrollLeft = sx : st.scrollLeft = st.querySelector('[aria-pressed=true]').offsetLeft - st.offsetLeft - 16;
   const us = innerWidth < innerHeight, p = M.ekran === 'garaza' || M.ekran === 'salon' || M.ekran === 'izazovi' || M.ekran === 'podesavanja'; GAR.cx = us ? 0 : p ? .23 : M.ekran === 'glavni' ? -.16 : 0; GAR.cy = us ? (p ? .25 : M.ekran === 'glavni' ? -.04 : 0) : 0; GAR.cd = p ? 7.4 : 8.2;
 }
