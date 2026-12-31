@@ -331,6 +331,12 @@ function vozi(T, k, dt) {
       Math.sign(f) *
       (leti ? 0.35 : 1); // kočnica igraču oštrije uvlači nos u krivinu
 
+  // Povratna sila volana: kad igrač popusti volan, bolid se sam ispravi duž puta, a na pun volan je nema. Bez nje bolid
+  // ostane iskošen, pa igrač mora da kontrira i ljulja se od ivice do ivice. Radi i kad je pomoć isključena.
+  const iskosen = ugao(k.ht - k.h);
+  if (!k.bot && !vrti && !leti && f > 0 && Math.abs(iskosen) < Math.PI / 2)
+    k.h += stegni(iskosen, -0.7, 0.7) * k.s.g * 0.1 * (1 - Math.abs(k.st)) * Math.min(1, f / 15) * dt;
+
   // na gasu zadnji točkovi pomalo klize, najviše pri maloj brzini; bez gasa bolid odmah prati nos
   const drzi = k.bot ? 13 : 17 - gas * 10 * Math.max(0, 1 - af / 50);
   const vx = Math.sin(k.h) * f - Math.cos(k.h) * l;

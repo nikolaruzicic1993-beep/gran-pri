@@ -399,7 +399,7 @@ const EKRANI = {
       pr(
         'pomoc',
         'Pomoć pri vožnji',
-        'Bolid se sam ispravlja duž puta, a na nivou Lako i sam koči i lakše ostaje na putu',
+        'Jače ispravlja bolid duž puta, a na nivou Lako i sam koči i lakše ostaje na putu',
         p.pomoc,
       ) +
       pr('autoGas', 'Automatski gas', 'Vozi sam, ti skrećeš i kočiš', p.autoGas) +
