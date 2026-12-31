@@ -388,8 +388,16 @@ const Zvuk = (() => {
       motori.push(motor(c, motorG, T.igrac.izgled.zvuk), motor(c, motorG, 0), motor(c, motorG, 3));
   }
 
+  let proba = null; // motor koji se sluša u garaži
+
+  function prekiniProbu() {
+    proba?.stani();
+    proba = null;
+  }
+
   function prekini() {
     redni++;
+    prekiniProbu();
     odjek?.gain.setTargetAtTime(0, c.currentTime, 0.05);
     motori.splice(0).forEach(m => m.stani());
     for (const v of [vetar, guma, koci, sljunak, publika])
@@ -541,10 +549,15 @@ const Zvuk = (() => {
       if (spreman) efekti[n]?.(j);
     },
     async probaMotora(t) {
-      if (!spreman || !(await cekajSnimke())) return;
-      const m = motor(c, motorG, t);
-      [[0, 4500, 0.1], [250, 9000, 1], [700, 15000, 1], [1150, 18200, 1], [1500, 11000, 0], [1900, 6000, 0]].forEach(([k, r, g]) => setTimeout(() => m.postavi(r, g, 0.5), k));
-      setTimeout(() => m.stani(), 2500);
+      const z = redni;
+      if (!spreman || !(await cekajSnimke()) || z !== redni) return;
+      prekiniProbu();
+      const m = (proba = motor(c, motorG, t));
+      for (const [k, r, g] of [
+        [0, 4500, 0.1], [250, 9000, 1], [700, 15000, 1], [1150, 18200, 1], [1500, 11000, 0], [1900, 6000, 0],
+      ])
+        setTimeout(() => m === proba && m.postavi(r, g, 0.5), k);
+      setTimeout(() => m === proba && prekiniProbu(), 2500);
     },
   };
 })();

@@ -1065,7 +1065,6 @@ function zavrsi(T) {
   sacuvaj();
   IG.nagrada = n;
   IG.kraj = 3.2;
-  IG.mestoCilj = m.mesto;
   Zvuk.efekat('kraj');
   poruka(m.mesto === 1 ? (imeVozaca() ? imeVozaca() + ' pobeđuje!' : 'Pobeda!') : m.mesto + '. mesto', 3);
 }

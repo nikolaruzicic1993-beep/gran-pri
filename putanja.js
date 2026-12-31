@@ -90,7 +90,7 @@ function obris(def) {
   for (let k = 0; k < 300 && p.some((_, i) => Math.abs(krivina(p, i)) > 1 / MIN_R); k++) p = poravnaj(p);
   p = ravnomerno(p);
   const N = p.length;
-  const S = { N, duz: 0, x: [], y: [], z: [], h: [], k: [], linija: [], kl: [] };
+  const S = { N, x: [], y: [], z: [], h: [], k: [], linija: [], kl: [] };
 
   for (let i = 0; i < N; i++) {
     const a = p[mod(i - 1, N)];
@@ -102,7 +102,6 @@ function obris(def) {
     S.k.push(krivina(p, i));
   }
 
-  S.duz = N * KORAK;
   return S;
 }
 

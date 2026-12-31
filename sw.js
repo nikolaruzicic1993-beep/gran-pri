@@ -1,6 +1,6 @@
 // Igra radi i bez interneta: cela verzija se preuzme odjednom, a koristi se od sledećeg otvaranja, pa se stari i novi
 // fajlovi nikad ne mešaju.
-const VERZIJA = '14f2693735';
+const VERZIJA = '4f1a2520a2';
 const KES = 'granpri-' + VERZIJA; // VERZIJA se menja sa svakom izmenom igre; tačnu ispisuje alati/sw-test.js
 importScripts('podaci.js?v=' + VERZIJA);
 
