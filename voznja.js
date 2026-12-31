@@ -53,6 +53,7 @@ function noviAuto(ime, bolid, izgled, bot) {
     okr: 0,
     zrak: false,
     odskok: 0,
+    odskace: false,
   };
 }
 
@@ -119,6 +120,7 @@ function novaTrka({ staza, putanja, krugova, tezina, igrac, seme = 1, slobodno =
     hici: [],
     mrlje: [],
     prepreke: [],
+    odskoci: (staza.odskoci || []).flatMap(i => [-3.8, 3.8].map(d => ({ i, d }))),
     dog: [],
   };
 
@@ -156,6 +158,9 @@ function novaTrka({ staza, putanja, krugova, tezina, igrac, seme = 1, slobodno =
     [-6.8, -2.3, 2.3, 6.8].forEach((d, j) => T.kutije.push({ i, d, van: 0, v: red[j], m: nova(red[j]) }));
     T.turbo.push({ i: pravo(Math.floor((S.N * (q + 0.85)) / 4)), d: (R() - 0.5) * 10 });
   }
+
+  // kapija je turbo ploča koja se šeta s kraja na kraj puta
+  (staza.kapije || []).forEach((i, q) => T.turbo.push({ i, d: 0, A: S.pola[i] - 3.4, w: 0.7, f: q * 2 }));
 
   for (const e of S.elementi)
     if (e.vrsta === 'petlja' || e.vrsta === 'skok') {
@@ -337,8 +342,8 @@ function vozi(T, k, dt) {
   if (!k.bot && !vrti && !leti && f > 0 && Math.abs(iskosen) < Math.PI / 2)
     k.h += stegni(iskosen, -0.7, 0.7) * k.s.g * 0.1 * (1 - Math.abs(k.st)) * Math.min(1, f / 15) * dt;
 
-  // na gasu zadnji točkovi pomalo klize, najviše pri maloj brzini; bez gasa bolid odmah prati nos
-  const drzi = k.bot ? 13 : 17 - gas * 10 * Math.max(0, 1 - af / 50);
+  // na gasu zadnji točkovi pomalo klize, najviše pri maloj brzini; bez gasa bolid odmah prati nos, a na makadamu kasni
+  const drzi = k.bot ? 13 : (17 - gas * 10 * Math.max(0, 1 - af / 50)) * S.podloga ** 4;
   const vx = Math.sin(k.h) * f - Math.cos(k.h) * l;
   const vz = Math.cos(k.h) * f + Math.sin(k.h) * l;
   k.h += (k.okr - w) * dt;
@@ -458,6 +463,7 @@ function skoci(T, k, dt) {
       T.dog.push({ v: 'doskok', k, j });
     }
     k.leti = 0;
+    k.odskace = false;
     k.vv = Math.min(10, put);
   }
 
@@ -470,7 +476,7 @@ function prelet(T, k, pre, dt) {
   const a = ugao(k.ht - k.h);
   k.zrak = !!u || k.leti > 0.25;
 
-  if (u && Math.abs(a) < Math.PI / 2) {
+  if ((u || k.odskace) && Math.abs(a) < Math.PI / 2) {
     const q = ugao(k.ht - pre) + a * Math.min(1, dt * 2.5);
     const c = Math.cos(q);
     const s = Math.sin(q);
@@ -733,7 +739,7 @@ function korakTrke(T, dt) {
       kola.some(o => {
         if (o === k || Math.abs(o.d - k.d) > 1.7) return false;
         const r = razmak(S, k.prog, o.prog);
-        return r > 5 && r < 28;
+        return r > 5 && r < (T.staza.trag ? 70 : 28);
       });
 
     vozi(T, k, dt);
@@ -809,11 +815,24 @@ function korakTrke(T, dt) {
     }
   }
 
-  for (const c of T.turbo)
+  for (const c of T.turbo) {
+    if (c.A) c.d = gdeLopta(c, T.t);
     for (const k of kola)
-      if (k.nitro < 0.5 && blizu(k, c.i, c.d, 3, 2.2)) {
+      if (k.nitro < 0.5 && blizu(k, c.i, c.d, 3, c.A ? 3 : 2.2)) {
         k.nitro = 1.1;
-        T.dog.push({ v: 'turbo', k });
+        if (c.A) k.baterija = 1;
+        T.dog.push({ v: 'turbo', k, kapija: !!c.A });
+      }
+  }
+
+  for (const o of T.odskoci)
+    for (const k of kola)
+      if (!(k.leti > 0) && !k.vrti && blizu(k, o.i, o.d, 3, 3)) {
+        k.leti = 0.05;
+        k.vv = 13;
+        k.odskace = true;
+        k.baterija = Math.min(1, k.baterija + 0.15);
+        T.dog.push({ v: 'odskok', k });
       }
 
   for (const p of T.prepreke) {

@@ -328,6 +328,16 @@ const Zvuk = (() => {
       sum(0.12, 5000, 3000, 0.12);
     },
     klik: () => ton(620, 480, 0.05, 'triangle', 0.1),
+    odskok: () => {
+      ton(180, 620, 0.35, 'sine', 0.4);
+      ton(360, 1240, 0.3, 'triangle', 0.14, 0.04);
+    },
+    rika: () => {
+      ton(170, 46, 1.5, 'sawtooth', 0.3);
+      ton(118, 38, 1.7, 'square', 0.16, 0.05);
+      sum(1.6, 900, 130, 0.7, 0.9, 'lowpass');
+    },
+    korak: () => ton(70, 28, 0.22, 'sine', 0.55),
     pucanj: () => {
       for (let i = 0; i < 3; i++)
         sum(

@@ -524,6 +524,12 @@ const LOPTE = {
   slatkisi: ['#ff4fa3', '#ffffff'],
   pol: ['#ffffff', '#cfe9ff'],
   okean: ['#ff7a00', '#ffffff'],
+  dzungla: ['#7a5a3a', '#8f6c48', '#64482e'],
+  pecina: ['#6a6580', '#59e0ff', '#524d68'],
+  tron: ['#2fe0ff', '#0b2238', '#ff8a1f', '#0b2238'],
+  zlatna: ['#ffc94a', '#4fc8ff'],
+  suma: ['#d9b04c', '#c0923a'],
+  nebo: ['#ff6f9f', '#ffffff', '#ffd84a', '#ffffff', '#6fb8ff', '#ffffff'],
 };
 
 const loptaGeo = b =>
@@ -534,6 +540,61 @@ const loptaGeo = b =>
   );
 
 const grudvaGeo = spoji([kugla(0.5, '#ffffff', { n: 2 })]);
+
+// zlatna kapija sa plavim sjajem; odskočni oblak sa ružičastom metom
+const kapijaGeo = spoji([
+  obruc(3.3, 0.34, '#ffc94a', { y: 3, n: 8, m: 28 }),
+  obruc(2.8, 0.14, '#7fe8ff', { y: 3, n: 6, m: 28 }),
+  ...[0, 1, 2].map(i => deo(new THREE.OctahedronGeometry(0.6), '#4fc8ff', { x: (i - 1) * 3.3, y: i === 1 ? 6.3 : 3, sy: 1.8 })),
+]);
+
+const odskokGeo = spoji([
+  ...[[0, 0, 2.2], [1.8, 0.7, 1.5], [-1.8, 0.6, 1.5], [1.1, -1.5, 1.4], [-1.2, -1.4, 1.5]].map(([x, z, r]) =>
+    kugla(r, '#ffffff', { x, z, sy: 0.16, n: 2 }),
+  ),
+  valjak(1.5, 1.5, 0.1, '#ff6fae', { y: 0.36, n: 20 }),
+  valjak(0.8, 0.8, 0.1, '#ffe14a', { y: 0.42, n: 16 }),
+]);
+
+// Svetlosni trag: traka od poslednjih mesta bolida, bleđa prema kraju. Vraća funkciju koja je produži.
+function svetlosniTrag(sc, boja) {
+  const n = 46;
+  const l = [];
+  const p = new Float32Array(n * 6);
+  const c = new Float32Array(n * 8);
+  const ind = [];
+  const b = new THREE.Color(boja);
+  for (let i = 0; i < n; i++) {
+    for (const j of [0, 4]) c.set([b.r, b.g, b.b, 0.42 * (1 - i / (n - 1)) ** 1.5], i * 8 + j);
+    if (i) ind.push(i * 2 - 2, i * 2 - 1, i * 2, i * 2, i * 2 - 1, i * 2 + 1);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(p, 3));
+  g.setAttribute('color', new THREE.BufferAttribute(c, 4));
+  g.setIndex(ind);
+  const m = new THREE.MeshBasicMaterial({
+    vertexColors: true,
+    transparent: true,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+    blending: THREE.AdditiveBlending,
+  });
+  const o = new THREE.Mesh(g, m);
+  o.frustumCulled = false;
+  sc.add(o);
+
+  let pre = 0;
+  return (k, t) => {
+    const q = [-0.55, 0.55].flatMap(d => [k.x, k.y, k.z].map((v, i) => v + k.d[i] * d + k.u[i] * 0.09));
+    if (!l.length || t - pre > 0.045) {
+      l.unshift(q);
+      l.length = Math.min(l.length, n);
+      pre = t;
+    } else l[0] = q;
+    for (let i = 0; i < n; i++) p.set(l[Math.min(i, l.length - 1)], i * 6);
+    g.attributes.position.needsUpdate = true;
+  };
+}
 
 const matPredmet = new THREE.MeshStandardMaterial({
   vertexColors: true,
@@ -747,6 +808,10 @@ function pokreniTrku(stazaId, tezina, krugova, proba, slobodno, kup) {
     uz: 0,
     trese: 0,
     guraj: [0, 0], // koliko gas i kočnica pomeraju kameru, i brzina tog pomeranja
+    kapije: [],
+    svetlaT: def.trag ? T.kola.map(k => svetlosniTrag(st.g, k === T.igrac ? '#2fe0ff' : '#ff8a1f')) : [],
+    beleske: def.suvozac ? beleske(P, def) : [],
+    beleska: null,
     gasBio: 0,
     pukao: -9,
     kraj: 0,
@@ -764,6 +829,12 @@ function pokreniTrku(stazaId, tezina, krugova, proba, slobodno, kup) {
   IG.pm = pm;
 
   for (const c of T.turbo) {
+    if (c.A) {
+      const m = new THREE.Mesh(kapijaGeo, matSija);
+      sc.add(m);
+      IG.kapije.push([c, m]);
+      continue;
+    }
     const o = okvir(P, c.i, c.d, 0.06);
     const m = new THREE.Mesh(new THREE.PlaneGeometry(3.8, 5.5).rotateX(-PI / 2).rotateY(PI), pm);
     m.position.set(o.x, o.y, o.z);
@@ -771,7 +842,18 @@ function pokreniTrku(stazaId, tezina, krugova, proba, slobodno, kup) {
     sc.add(m);
   }
 
+  if (T.odskoci.length) {
+    const im = inst(odskokGeo, matUkras, T.odskoci.length);
+    st.g.add(im); // briše se sa stazom
+    T.odskoci.forEach((c, i) => {
+      const o = okvir(P, c.i, c.d, 0.1);
+      okretNaPutu(o, 0, _q);
+      im.setMatrixAt(i, _m.compose(_p.set(o.x, o.y, o.z), _q, _s.setScalar(1)));
+    });
+  }
+
   for (let i = 0; i < 700; i++) IG.tragovi.setMatrixAt(i, _m.makeScale(0, 0, 0));
+  $('suvozac').hidden = true;
   scena = sc;
   pauza = false;
   document.body.className = 'uTrci' + (PRAZNIK ? ' praznik' : '') + (slobodno ? ' slobodno' : '');
@@ -938,7 +1020,14 @@ function obradi(T) {
       Zvuk.efekat({ nitro: 'turbo' }[e.m] || e.m);
       if (!moj && e.m === 'grom' && k.prog < m.prog) poruka(k.ime + ' baca grom!');
     }
-    if (e.v === 'turbo' && moj) Zvuk.efekat('turbo');
+    if (e.v === 'turbo' && moj) {
+      Zvuk.efekat(e.kapija ? 'stit' : 'turbo');
+      if (e.kapija) poruka('Kapija ti je napunila turbo!');
+    }
+    if (e.v === 'odskok') {
+      cest.prsni(X.x, X.y, X.z, 12, 6, ['#ffffff', '#ffe9f4']);
+      if (moj) Zvuk.efekat('odskok');
+    }
 
     if (e.v === 'pogodak') {
       Zvuk.efekat('pogodak');
@@ -1042,6 +1131,7 @@ function zavrsi(T) {
   if (n.rekord) S.rekordi[T.staza.id] = m.najbolji;
   const ph = (S.pehari[T.staza.id] ||= {});
   const br = IG.br;
+  const zakljucane = STAZE.filter(d => !otkljucana(d));
   n.prva = !IG.proba && m.mesto === 1 && ph[T.tezina] !== 1 ? n.plasman : 0;
   if (!IG.proba) ph[T.tezina] = Math.min(ph[T.tezina] || 9, m.mesto);
 
@@ -1053,6 +1143,7 @@ function zavrsi(T) {
     rekord: +n.rekord,
   });
 
+  n.nove = zakljucane.filter(otkljucana);
   S.novac += n.plasman + n.novcici + n.prva;
   n.izazovi = obradiIzazove(S, br);
 
@@ -1253,7 +1344,9 @@ function crtajTrku(dt) {
 
     if (k.zvezda > 0 && Math.random() < dt * 40) cest.prsni(X.x, X.y + 0.8, X.z, 1, 3, SIJALICE);
 
-    if (((k.van && k.f > 12) || k.vrti > 0 || polazak || Math.abs(k.l) > 4.6) && !k.zrak && Math.random() < dt * 60)
+    const prasina = (k.van && k.f > 12) || (IG.def.makadam && k.f > 14);
+
+    if ((prasina || k.vrti > 0 || polazak || Math.abs(k.l) > 4.6) && !k.zrak && Math.random() < dt * (prasina && !k.van ? 30 : 60))
       for (const q of [-0.8, 0.8]) {
         const { x, y, z } = mesto(q, 0.2, -1.7);
 
@@ -1266,7 +1359,7 @@ function crtajTrku(dt) {
           bz * 0.3 + Math.random() * 2 - 1,
           0.6,
           380,
-          k.van ? IG.def.rub : '#d8d8d8',
+          k.van || IG.def.makadam ? IG.def.rub : '#d8d8d8',
           { rast: 900, a: 0.26 },
         );
       }
@@ -1337,6 +1430,14 @@ function crtajTrku(dt) {
       ),
     );
   });
+
+  for (const [c, q] of IG.kapije) {
+    const f = okvir(P, c.i, c.d, 0);
+    q.position.set(f.x, f.y, f.z);
+    okretNaPutu(f, 0, q.quaternion);
+  }
+
+  IG.svetlaT.forEach((q, i) => q(okvirBolida(P, T.kola[i]), IG.t));
 
   T.novcici.forEach((c, i) => {
     stavi(IG.novcici, i, okvir(P, c.i, c.d, 0.95), IG.t * 3 + i * 0.4, c.van > 0 ? 0 : 1);
@@ -1466,7 +1567,7 @@ function crtajTrku(dt) {
   }
   st.sunce.target.position.copy(X);
   st.sunce.position.copy(st.sunce.target.position).addScaledVector(st.smer, 80);
-  st.osvezi(IG.t, kam, visinaTacke());
+  st.osvezi(IG.t, kam, visinaTacke(), m);
 
   {
     const u = linije.material.uniforms;
@@ -1528,6 +1629,28 @@ function mapica(P) {
   mapaCrtez = { x: c.getContext('2d'), f, put, n };
 }
 
+// Suvozač na šumskom reliju: najavi šta dolazi oko dve sekunde ranije.
+function suvozac(T) {
+  const m = T.igrac;
+  const b = m.kraj
+    ? null
+    : IG.beleske.find(q => {
+        const r = razmak(T.S, m.prog, q.i);
+        return r > 0 && r < 25 + m.f * 1.9;
+      });
+  if (b === IG.beleska) return;
+  IG.beleska = b;
+  const e = $('suvozac');
+  e.hidden = !b;
+  if (!b) return;
+  e.className = 'j' + b.jako;
+  const strela = ['M9 21V12L15 4M15 4l-6 1M15 4l1 6', 'M7 21V12h11M18 12l-5-5M18 12l-5 5', 'M7 21V7h9v11M16 18l-5-5M16 18l5-5'];
+  const d = { krivina: strela[b.jako], skok: 'M3 18h5l7-9M15 9H9M15 9v6M18 18h4', pazi: 'M12 4l9 16H3zM12 10v5M12 17.500v.1' };
+  e.innerHTML =
+    `<svg viewBox="0 0 24 24" aria-hidden="true"${b.smer < 0 ? ' style="transform:scaleX(-1)"' : ''}>` +
+    `<path d="${d[b.znak]}"/></svg><span>${b.t}</span>`;
+}
+
 function hud(sve) {
   const { T } = IG;
   const m = T.igrac;
@@ -1549,8 +1672,11 @@ function hud(sve) {
     'savet',
     T.krece && S.pod.pomoc && !m.kraj && !m.koc && m.f > dozvoljenaBrzina(IG.P, m) + 3,
   );
+  if (IG.beleske.length) suvozac(T);
   const raketa = T.hici.some(h => h.cilj === m && h.tip === 'raketa');
-  const z = m.kraj ? '' : raketa ? 'Raketa te gađa!' : m.zavetrina && m.baterija < 0.95 ? 'Zavetrina puni turbo' : '';
+  const z = m.kraj ? '' : raketa ? 'Raketa te gađa!' : m.zavetrina && m.baterija < 0.95
+        ? (T.staza.trag ? 'Svetlosni trag' : 'Zavetrina') + ' puni turbo'
+        : '';
   if ($('znak').textContent !== z) {
     $('znak').textContent = z;
     $('znak').className = raketa ? 'opasno' : '';

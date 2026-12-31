@@ -42,7 +42,13 @@ const SLIKE = {
 
 const slika = n => `<svg viewBox="0 0 24 24" aria-hidden="true">${SLIKE[n]}</svg>`;
 const cenaHtml = c => `<i class="nov"></i>${novcem(c)}`;
-const M = { ekran: 'glavni', grupa: 0, salon: 0, proba: null };
+const M = { ekran: 'glavni', grupa: 0, salon: 0, proba: null, gleda: null }; // gleda: zaključana staza ili kup
+
+const KATANAC = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11h14v9H5zM8 11V8a4 4 0 0 1 8 0v3"/></svg>';
+const katanac = d => `<i class="katanac">${KATANAC}${d.uslov ? `${brojPehara()} od ${d.uslov}` : 'Zaključano'}</i>`;
+const sledecaStaza = () => STAZE.find(d => !otkljucana(d));
+
+const PEHARA = n => (n % 10 === 1 && n % 100 !== 11 ? 'pehar' : 'pehara');
 const PUTANJE = {};
 const putanjaZa = d => (PUTANJE[d.id] ||= obris(d));
 
@@ -97,7 +103,7 @@ function slicica(d) {
     .join(' ');
 
   return (
-    `<i class="predeo" style="background:linear-gradient(${d.nebo[0]},${d.nebo[1]} 60%,${d.nebo[2]})">` +
+    `<i class="predeo${otkljucana(d) ? '' : ' zakljucan'}" style="background:linear-gradient(${d.nebo[0]},${d.nebo[1]} 60%,${d.nebo[2]})">` +
     `<img src="${slikaStaze(d.id)}" alt=""><svg viewBox="0 0 200 156" aria-hidden="true">` +
     `<polygon points="${t}" fill="none" stroke="rgba(0,0,0,.45)" stroke-width="20" stroke-linejoin="round"/>` +
     `<polygon points="${t}" fill="none" stroke="#fff" stroke-width="10" stroke-linejoin="round"/></svg></i>`
@@ -134,6 +140,7 @@ const dostupna = () =>
 function sledeciBolid(b = ciljBolid()) {
   // koliko je blizu sledeći bolid i šta može da se kupi odmah
   const n = dostupna();
+  const d = sledecaStaza();
 
   return (
     (b && !S.kola[b.id]
@@ -141,7 +148,8 @@ function sledeciBolid(b = ciljBolid()) {
         `<i style="width:${Math.min(100, (S.novac / b.cena) * 100)}%"></i></i><b>` +
         (S.novac >= b.cena ? 'Možeš da ga kupiš!' : 'fali ' + novcem(b.cena - S.novac)) +
         `</b></div>`
-      : '') + (n ? `<p>Imaš za nadogradnju: <b>${n.ime.toLowerCase()}</b></p>` : '')
+      : '') + (n ? `<p>Imaš za nadogradnju: <b>${n.ime.toLowerCase()}</b></p>` : '') +
+    (d ? `<p>${d.ime}: još ${d.uslov - brojPehara()} ${PEHARA(d.uslov - brojPehara())}</p>` : '')
   );
 }
 
@@ -250,23 +258,32 @@ const EKRANI = {
   trka: () => {
     const t = S.trka;
     const z = TEZINE[t.tezina];
+    const zak = M.gleda && stazaPo(M.gleda);
 
     return (
       `<div class="ceo">` +
       traka2(
         'Izaberi trku',
-        `<p>${z.opis}. Pobeda donosi <b>${novcem(nagrada(1, t.tezina, 0, t.krugova).plasman)}</b></p>`,
+        zak
+          ? `<p><b>${zak.ime}</b> se otključava sa ${zak.uslov} pehara. Pehar je svako mesto među prva tri, posebno za svaku stazu i težinu. Fali ti ${zak.uslov - brojPehara()}.</p>`
+          : `<p>${z.opis}. Pobeda donosi <b>${novcem(nagrada(1, t.tezina, 0, t.krugova).plasman)}</b></p>`,
       ) +
       `<div class="staze">` +
       STAZE.map(
         d =>
-          `<button class="staza" data-a="staza" data-v="${d.id}" aria-pressed="${d.id === t.staza}">${slicica(d)}${pehari(S.pehari[d.id])}` +
+          `<button class="staza" data-a="staza" data-v="${d.id}" aria-pressed="${d.id === (M.gleda || t.staza)}">${slicica(d)}${otkljucana(d) ? pehari(S.pehari[d.id]) : katanac(d)}` +
           `<span><b>${imeStaze(d)}</b>` +
           `<small>${S.rekordi[d.id] ? 'Najbolji krug ' + vreme(S.rekordi[d.id]) : d.opis}</small></span></button>`,
       ).join('') +
       `</div>` +
       podnozje(
-        '<button data-a="slobodno">Slobodna vožnja</button><button class="veliko" data-a="kreni">Kreni</button>',
+        zak
+          ? `<button class="veliko" data-a="otkljucaj" ${S.novac < zak.cena ? 'disabled' : ''}>` +
+              (S.novac < zak.cena
+                ? `Cena ${novcem(zak.cena)}, fali ${novcem(zak.cena - S.novac)}`
+                : 'Otključaj za ' + novcem(zak.cena)) +
+              '</button>'
+          : '<button data-a="slobodno">Slobodna vožnja</button><button class="veliko" data-a="kreni">Kreni</button>',
       ) +
       `</div>`
     );
@@ -282,11 +299,11 @@ const EKRANI = {
         `<div class="staze">` +
         KUPOVI.map(
           q =>
-            `<button class="staza kup" data-a="kup" data-v="${q.id}" aria-pressed="${q.id === t.kup}">` +
-            `<i class="predeo">${q.staze.map(s => `<img src="${slikaStaze(s)}" alt="">`).join('')}</i>${pehari(S.kupovi[q.id])}` +
+            `<button class="staza kup" data-a="kup" data-v="${q.id}" aria-pressed="${q.id === (M.gleda || t.kup)}">` +
+            `<i class="predeo${kupOtkljucan(q) ? '' : ' zakljucan'}">${q.staze.map(s => `<img src="${slikaStaze(s)}" alt="">`).join('')}</i>${kupOtkljucan(q) ? pehari(S.kupovi[q.id]) : katanac(q)}` +
             `<span><b>${q.ime}</b><small>${q.opis}</small></span></button>`,
         ).join('') +
-        `</div>${podnozje('<button class="veliko" data-a="kreniKup">Kreni</button>')}</div>`
+        `</div>${podnozje(M.gleda ? '<button class="veliko" disabled>Prvo otključaj sve njegove staze</button>' : '<button class="veliko" data-a="kreniKup">Kreni</button>')}</div>`
       );
 
     const q = kupPo(K.id);
@@ -492,7 +509,7 @@ function probaj(id, v) {
 function idi(e) {
   const bio = M.ekran;
   M.ekran = e;
-  M.proba = M.kadar = M.sigurno = null;
+  M.proba = M.kadar = M.sigurno = M.gleda = null;
   if (e === 'salon') M.salon = BOLIDI.findIndex(b => b.id === S.izabran);
   if (e === 'salon' || bio === 'salon' || bio === 'garaza' || !GAR.auto) osveziBolid();
   crtaj();
@@ -597,9 +614,18 @@ const AKCIJE = {
   idi,
   nazad: () => idi('glavni'),
   staza: v => {
-    S.trka.staza = v;
+    // zaključana staza se samo gleda, da nijedna trka ne može da krene na njoj
+    M.gleda = otkljucana(stazaPo(v)) ? null : v;
+    if (!M.gleda) S.trka.staza = v;
     sacuvaj();
     crtaj();
+  },
+  otkljucaj: () => {
+    const d = stazaPo(M.gleda);
+    if (!d || otkljucana(d) || !plati(d.cena)) return;
+    S.ima['staza:' + d.id] = 1;
+    Zvuk.efekat('kraj');
+    AKCIJE.staza(d.id);
   },
   tezina: v => {
     S.trka.tezina = +v;
@@ -685,7 +711,8 @@ const AKCIJE = {
     kreniTrku(null, true);
   },
   kup: v => {
-    S.trka.kup = v;
+    M.gleda = kupOtkljucan(kupPo(v)) ? null : v;
+    if (!M.gleda) S.trka.kup = v;
     sacuvaj();
     crtaj();
   },
@@ -811,6 +838,7 @@ function rezultati(I) {
     (n.prva ? `<p><span>Prva pobeda ovde</span><b>${novcem(n.prva)}</b></p>` : '') +
     (n.kup ? `<p class="uspeh"><span>Nagrada šampionata</span><b>${novcem(n.kup)}</b></p>` : '') +
     n.izazovi.map(q => `<p class="uspeh"><span>${q.opis}</span><b>${novcem(q.nagrada)}</b></p>`).join('') +
+    n.nove.map(d => `<p class="uspeh"><span>Otključana staza</span><b>${d.ime}</b></p>`).join('') +
     `<p class="zbir"><span>Stanje</span><b>${novcem(S.novac)}</b></p></div>` +
     `<div class="sledeci">${sledeciBolid(I.proba)}</div><div class="dugmad">` +
     (I.kup

@@ -2613,3 +2613,73 @@ textarea:focus {
     line-height: 1.2;
   }
 }
+
+#suvozac {
+  position: absolute;
+  left: 50%;
+  top: calc(var(--sg) + 96px);
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 14px 5px 8px;
+  border-radius: 8px;
+  background: #1c7a43;
+  color: #fff;
+  font-size: 22px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+#suvozac[hidden] {
+  display: none;
+}
+
+#suvozac.j1 {
+  background: #f2b632;
+  color: var(--mastilo);
+}
+
+#suvozac.j2 {
+  background: #c2121f;
+}
+
+#suvozac svg {
+  width: 38px;
+  height: 38px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.predeo.zakljucan img {
+  filter: brightness(0.62) saturate(0.7);
+}
+
+.katanac {
+  position: absolute;
+  right: 12px;
+  top: 12px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px 4px 6px;
+  border-radius: 14px;
+  background: rgba(20, 16, 20, 0.72);
+  font-weight: 700;
+  font-size: 17px;
+  font-style: normal;
+}
+
+.staza .katanac svg {
+  position: static;
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: #ffc928;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}

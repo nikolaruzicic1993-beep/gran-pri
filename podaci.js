@@ -8,6 +8,11 @@ const PRAZNIK = (() => {
 })();
 
 // prepreke: [od, do] u uzorcima, delovi puta na kojima se lopte kotrljaju s kraja na kraj
+// uslov: koliko pehara otključava stazu, a cena je za one koji neće da čekaju
+// hvat: koliko podloga drži (makadam manje); pad: šta lebdi u vazduhu (PADAVINE u staza.js)
+// Posebna stvar svake zaključane staze, uglavnom u uzorcima: dino (deo puta na kome tiranosaurus trči pored bolida), mrak
+// (delovi gde se gasi svetlo i pale farovi), trag (svetlosni trag iza bolida, koji puni turbo), kapije (pokretne, daju
+// turbo i punu bateriju), suvozac (najavljuje krivine), odskoci (oblaci koji odbace bolid uvis)
 // tacke: [x, z, visina] u desetinama metra; prva tačka je na startnom pravcu
 const STAZE = [
   {
@@ -144,7 +149,9 @@ const STAZE = [
     put: '#2a2b4d',
     ivice: '#59e0ff',
     zvezde: 3,
-    planete: 1,
+    planete: [
+      [-420, 260, 700, 170, '#d9b27a', 1], [600, 190, -300, 70, '#e0654a', 0], [120, 420, -700, 46, '#7fc4ff', 0],
+    ],
     rekviziti: [
       ['asteroid', { broj: 170, od: 10, do: 140, lebdi: 50 }],
       ['kristal', { broj: 80, od: 4, do: 26, lebdi: 8 }],
@@ -176,7 +183,7 @@ const STAZE = [
     voda: '#ff5a14',
     lava: 1,
     planine: ['#2b1a1c', '#ff6a22'],
-    pepeo: 1,
+    pad: 'pepeo',
     rekviziti: [
       ['stena', { broj: 170, od: 3, do: 110, boja: '#3b2f33' }],
       ['usijana', { broj: 80, od: 3, do: 60 }],
@@ -311,6 +318,240 @@ const STAZE = [
       ['stena', { broj: 40, od: 2, do: 60, boja: '#55707a', dno: 1 }],
     ],
   },
+  {
+    id: 'dzungla',
+    ime: 'Divlja džungla',
+    opis: 'Viseći mostovi, skok preko reke i šuplje deblo',
+    uslov: 3,
+    cena: 5000,
+    elementi: [
+      ['talasi', 18, 58, 2.4], ['most', 98, 190, 10], ['tunel', 226, 290], ['talasi', 318, 362, 2.2],
+      ['most', 406, 470, 7], ['skok', 476, 546, 13], ['talasi', 620, 664, 2.4], ['tunel', 696, 762],
+    ],
+    prepreke: [[64, 90], [196, 220], [370, 400], [560, 602], [778, 806]],
+    tacke: [
+      [0, 0, 0], [16, 0, 0], [30, -3, 1], [40, -12, 2], [52, -16, 3], [62, -8, 4], [60, 6, 5], [48, 13, 5], [34, 14, 4],
+      [22, 20, 4], [24, 32, 5], [38, 36, 6], [50, 42, 6], [46, 54, 5], [32, 56, 3], [16, 56, 2], [0, 55, 2],
+      [-12, 48, 2], [-18, 36, 1], [-32, 31, 1], [-42, 22, 1], [-40, 8, 0], [-28, 1, 0], [-14, 0, 0],
+    ],
+    mokar: 0.5,
+    oblaci: '#e9f6d8',
+    nebo: ['#2f8a7a', '#8fd0a0', '#eaf6c0'],
+    magla: ['#a9d6a4', 90, 620],
+    sunce: ['#fff0b8', 2, [0.4, 0.8, 0.35]],
+    ambijent: ['#e2f8d4', '#7a8f58', 2],
+    tlo: ['#4f8f3c', '#37702f'],
+    rub: '#7a6a42',
+    put: '#54564e',
+    neravnine: 22,
+    voda: '#2c8f86',
+    reka: 1,
+    pad: 'svici',
+    dino: [560, 690],
+    rekviziti: [
+      ['drvo', { broj: 260, od: 3, do: 85 }],
+      ['hram', { broj: 7, od: 26, do: 90 }],
+      ['paprat', { broj: 180, od: 1, do: 30 }],
+      ['cvet', { broj: 110, od: 1, do: 26 }],
+      ['palma', { broj: 50, od: 3, do: 40 }],
+      ['stena', { broj: 40, od: 3, do: 50, boja: '#6f7d63' }],
+    ],
+  },
+  {
+    id: 'pecina',
+    ime: 'Kristalna pećina',
+    opis: 'Duboko pod zemljom, pored kristala i svetlećih pečuraka',
+    uslov: 6,
+    cena: 9000,
+    elementi: [
+      ['korito', 22, 88], ['nagib', 98, 174, 52], ['tunel', 184, 230], ['nagib', 236, 306, -50],
+      ['strmina', 316, 386, 20], ['nagib', 420, 500, 50], ['korito', 518, 586], ['nagib', 594, 668, 48],
+    ],
+    prepreke: [[392, 414], [676, 706]],
+    tacke: [
+      [0, 0, 6], [20, 0, 6], [34, 4, 5], [40, 16, 4], [32, 27, 3], [18, 27, 2], [4, 27, 1], [-4, 36, 1], [2, 48, 1],
+      [14, 55, 1], [12, 68, 2], [-2, 73, 3], [-18, 71, 4], [-26, 60, 4], [-26, 46, 4], [-26, 32, 5], [-36, 22, 6],
+      [-42, 10, 6], [-32, 1, 6], [-16, 0, 6],
+    ],
+    mokar: 0.34,
+    nebo: ['#141c34', '#1c2c4e', '#2a4a74'],
+    magla: ['#24406a', 70, 460],
+    sunce: ['#b8d8ff', 1.1, [0.25, 0.9, 0.2]],
+    ambijent: ['#a8c4f0', '#8f86d0', 3.1],
+    tlo: ['#4a4658', '#343245'],
+    rub: '#57536a',
+    put: '#3b3e4e',
+    ivice: '#59e0ff',
+    neravnine: 24,
+    voda: '#12a5a8',
+    reka: 1,
+    plafon: ['#6a6488', '#565074'],
+    pad: 'prah',
+    mrak: [[178, 312], [508, 604]],
+    rekviziti: [
+      ['stub', { broj: 46, od: 10, do: 130 }],
+      ['kristal', { broj: 170, od: 2, do: 50, veci: 1.9 }],
+      ['pecurka', { broj: 150, od: 2, do: 46 }],
+      ['stalagmit', { broj: 200, od: 2, do: 90 }],
+      ['stena', { broj: 50, od: 3, do: 60, boja: '#5b566e' }],
+    ],
+  },
+  {
+    id: 'tron',
+    ime: 'Digitalna mreža',
+    opis: 'Svet unutar računara, sa petljom i spiralom od svetla',
+    uslov: 10,
+    cena: 14000,
+    elementi: [
+      ['petlja', 30, 86, 2], ['nagib', 104, 158, 52], ['nagib', 176, 226, 50], ['nagib', 244, 293, -48],
+      ['nagib', 308, 372, 56], ['tunel', 376, 426], ['nagib', 431, 481, -46], ['nagib', 493, 543, 54],
+      ['nagib', 566, 622, 58],
+    ],
+    prepreke: [[546, 560]],
+    tacke: [
+      [0, 0, 0], [24, 0, 0], [46, 0, 0], [54, 6, 1], [54, 24, 2], [48, 31, 2], [30, 31, 3], [24, 37, 3], [24, 54, 3],
+      [18, 61, 3], [4, 61, 2], [-3, 55, 2], [-3, 40, 1], [-9, 33, 1], [-24, 33, 1], [-31, 27, 1], [-31, 8, 0],
+      [-24, 0, 0], [-11, 0, 0],
+    ],
+    mokar: 0.16,
+    nebo: ['#01030a', '#03101f', '#0a3a58'],
+    magla: ['#052034', 160, 900],
+    sunce: ['#bfeaff', 1.2, [0.3, 0.9, -0.3]],
+    ambijent: ['#6fc8ff', '#1a3a66', 1.6],
+    tlo: ['#04101c', '#061726'],
+    mreza: '#1fc8ff',
+    rub: '#0c2236',
+    put: '#0a1422',
+    ivice: '#2fe0ff',
+    ivice2: '#ff8a1f',
+    neravnine: 0,
+    pad: 'bitovi',
+    trag: 1,
+    rekviziti: [
+      ['blok', { niz: 44, od: 14 }],
+      ['blok', { broj: 90, od: 50, do: 230 }],
+      ['stubic', { niz: 24, od: 2.5 }],
+      ['kocka', { broj: 70, od: 8, do: 90, lebdi: 14, iznad: 1 }],
+    ],
+  },
+  {
+    id: 'zlatna',
+    ime: 'Zlatna planeta',
+    opis: 'Hramovi drevnih vanzemaljaca i plavi kristali',
+    uslov: 14,
+    cena: 20000,
+    elementi: [
+      ['korito', 20, 88], ['nagib', 118, 206, 52], ['nagib', 254, 324, -50], ['nagib', 330, 416, 46],
+      ['spirala', 424, 492, 1], ['most', 504, 564, 9], ['nagib', 604, 700, 58],
+    ],
+    prepreke: [[212, 246], [570, 596], [708, 726]],
+    tacke: [
+      [0, 0, 2], [18, 0, 2], [32, -5, 3], [42, -16, 4], [56, -18, 5], [66, -8, 6], [62, 6, 7], [50, 16, 8],
+      [46, 30, 9], [54, 42, 9], [52, 54, 8], [42, 60, 7], [26, 60, 6], [10, 60, 5], [-4, 59, 4], [-12, 51, 4],
+      [-14, 38, 3], [-26, 30, 3], [-32, 18, 2], [-26, 5, 2], [-14, 0, 2],
+    ],
+    mokar: 0.28,
+    oblaci: '#5a4a9a',
+    nebo: ['#120a34', '#3a2a80', '#e08a5a'],
+    magla: ['#6a4a86', 170, 900],
+    sunce: ['#ffdfa0', 2.1, [-0.4, 0.7, 0.5]],
+    ambijent: ['#b8b0ff', '#6a4a70', 1.6],
+    tlo: ['#5a4a7a', '#3f5a80'],
+    rub: '#8a7a92',
+    put: '#454a6a',
+    ivice: '#ffc94a',
+    neravnine: 26,
+    voda: '#28b8e8',
+    zvezde: 1,
+    polarna: 0.6,
+    planete: [[420, 230, 720, 120, '#e8a070', 0], [-620, 240, 260, 80, '#7fd8ff', 1]],
+    pad: 'energija',
+    kapije: [104, 248, 498, 584, 710],
+    rekviziti: [
+      ['svetiliste', { broj: 14, od: 14, do: 90 }],
+      ['pilon', { niz: 110, od: 5 }],
+      ['pilon', { broj: 70, od: 8, do: 90 }],
+      ['kandza', { broj: 60, od: 4, do: 60 }],
+      ['kristal', { broj: 120, od: 2, do: 50, veci: 1.6 }],
+      ['stena', { broj: 50, od: 3, do: 70, boja: '#6a5a86' }],
+    ],
+  },
+  {
+    id: 'suma',
+    ime: 'Šumski reli',
+    opis: 'Makadam kroz šumu, bregovi i skok preko klisure',
+    uslov: 18,
+    cena: 27000,
+    elementi: [
+      ['talasi', 18, 58, 2.6], ['nagib', 98, 176, 38], ['skok', 230, 298, 11], ['nagib', 304, 364, -36],
+      ['strmina', 374, 446, 20], ['talasi', 492, 532, 2.6], ['nagib', 552, 628, 40],
+    ],
+    prepreke: [[66, 90], [184, 214], [452, 480], [536, 546], [640, 672]],
+    tacke: [
+      [0, 0, 0], [15, 1, 1], [27, 8, 3], [39, 6, 5], [50, 12, 7], [53, 25, 8], [46, 36, 9], [34, 40, 8], [18, 40, 7],
+      [2, 40, 6], [-9, 47, 5], [-4, 60, 4], [-14, 68, 4], [-28, 63, 4], [-34, 50, 5], [-40, 36, 5], [-46, 22, 3],
+      [-42, 9, 1], [-28, 1, 0], [-14, 0, 0],
+    ],
+    makadam: 1,
+    hvat: 0.86,
+    oblaci: '#f4f1e6',
+    nebo: ['#4f8fc0', '#b4d4de', '#fbeccb'],
+    magla: ['#d8dcc4', 110, 680],
+    sunce: ['#ffe6b0', 2.3, [-0.5, 0.6, 0.4]],
+    ambijent: ['#e6f0dc', '#6f6a48', 1.5],
+    tlo: ['#6f8a45', '#8a7f45'],
+    rub: '#7d6a48',
+    put: '#8a6f4e',
+    neravnine: 24,
+    planine: ['#5f7a5a', '#86987a'],
+    pad: 'lisce',
+    suvozac: 1,
+    rekviziti: [
+      ['bor', { broj: 640, od: 2, do: 90 }],
+      ['breza', { broj: 230, od: 2, do: 60 }],
+      ['trupci', { broj: 34, od: 3, do: 24 }],
+      ['bala', { niz: 90, od: 1.6 }],
+      ['paprat', { broj: 120, od: 1, do: 30 }],
+      ['brvnara', { broj: 9, od: 12, do: 50 }],
+      ['stena', { broj: 40, od: 3, do: 60, boja: '#7f8378' }],
+    ],
+  },
+  {
+    id: 'nebo',
+    ime: 'Staza na nebu',
+    opis: 'Iznad oblaka: skokovi, dupla petlja i leteća ostrva',
+    uslov: 22,
+    cena: 35000,
+    elementi: [
+      ['skok', 18, 84, 12], ['strmina', 126, 198, 22], ['petlja', 270, 326, 2], ['spirala', 342, 406, 1],
+      ['talasi', 444, 510, 2.4], ['skok', 696, 746, 6],
+    ],
+    prepreke: [[90, 118], [204, 262], [412, 436], [518, 600], [608, 690]],
+    tacke: [
+      [0, 0, 4], [20, 0, 4], [40, 0, 5], [52, -8, 7], [66, -6, 9], [70, 8, 11], [60, 20, 12], [46, 28, 13],
+      [32, 36, 14], [18, 44, 13], [4, 52, 12], [-10, 60, 11], [-24, 56, 10], [-28, 42, 9], [-20, 30, 8], [-26, 18, 6],
+      [-40, 14, 5], [-44, 4, 4], [-32, 0, 4], [-16, 0, 4],
+    ],
+    oblaci: '#ffffff',
+    nebo: ['#2c7fe0', '#8fd0ff', '#ffe9d2'],
+    magla: ['#dceeff', 320, 1500],
+    sunce: ['#fff0cc', 2.5, [0.5, 0.75, 0.35]],
+    ambijent: ['#eef8ff', '#a8c4e8', 1.7],
+    tlo: null,
+    dno: '#f2f6ff',
+    podOblaka: 1,
+    rub: '#e6ecf8',
+    put: '#5a6a92',
+    ivice: '#ffd84a',
+    pad: 'zlato',
+    odskoci: [94, 208, 238, 420, 526, 572, 618, 660],
+    rekviziti: [
+      ['letece', { broj: 34, od: 18, do: 130, lebdi: 22 }],
+      ['balon', { broj: 34, od: 14, do: 130, lebdi: 26 }],
+      ['oblak', { broj: 90, od: 6, do: 90, lebdi: 16 }],
+      ['duga', { broj: 6, od: 60, do: 150, lebdi: 4 }],
+    ],
+  },
 ];
 
 const TEZINE = [
@@ -372,12 +613,14 @@ const nagrada = (mesto, tezina, novcici, krugova) => ({
   novcici: novcici * VREDNOST_NOVCICA,
 });
 
-// Šampionat: tri kupa, u svakom nekoliko trka sa istim protivnicima. K je šampionat u toku (S.sampionat); bodovi idu po
+// Šampionat: pet kupova, u svakom nekoliko trka sa istim protivnicima. K je šampionat u toku (S.sampionat); bodovi idu po
 // mestu učesnika na startu, pa ih ne kvari promena imena.
 const KUPOVI = [
   { id: 'mali', ime: 'Mali kup', opis: 'Tri staze za zagrevanje', staze: ['grad', 'planina', 'pustinja'] },
   { id: 'vatreni', ime: 'Vatreni kup', opis: 'Petlja, vulkan i slatkiši', staze: ['plaza', 'vulkan', 'slatkisi'] },
   { id: 'zvezdani', ime: 'Zvezdani kup', opis: 'Četiri najluđe staze', staze: ['svemir', 'neon', 'pol', 'okean'] },
+  { id: 'divlji', ime: 'Divlji kup', opis: 'Džungla, pećina i reli', staze: ['dzungla', 'pecina', 'suma'] },
+  { id: 'nebeski', ime: 'Nebeski kup', opis: 'Mreža, zlato i nebo', staze: ['tron', 'zlatna', 'nebo'] },
 ];
 
 const BODOVI = [10, 8, 6, 5, 4, 3, 2, 1];
@@ -841,6 +1084,17 @@ const VRSTE_MOCI = [['nitro'], ['raketa', 'grudva'], ['stit', 'mrlja'], ['zvezda
 
 const bolidPo = id => BOLIDI.find(b => b.id === id);
 const kat = id => DELOVI.find(d => d.id === id);
+const stazaPo = id => STAZE.find(s => s.id === id);
+
+// Zaključane staze: pehar je jedno od prva tri mesta na jednoj stazi i težini. Broj pehara nikad ne opada, pa se staza ne
+// može ponovo zaključati.
+const brojPehara = () =>
+  Object.values(S.pehari)
+    .flatMap(p => Object.values(p))
+    .filter(m => m < 4).length;
+
+const otkljucana = d => !d.uslov || brojPehara() >= d.uslov || !!S.ima['staza:' + d.id];
+const kupOtkljucan = q => q.staze.every(id => otkljucana(stazaPo(id)));
 const imeStaze = d => (!PRAZNIK && d.imeInace) || d.ime;
 
 // Šta igrač već ima: besplatno, kupljeno ili fabrički deo nekog svog bolida.

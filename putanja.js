@@ -296,7 +296,8 @@ function elementi(S, def) {
     pola: sam(POLA),
     zid: sam(ZID),
     rast: sam(1),
-    hvat: sam(1),
+    podloga: def.hvat || 1,
+    hvat: sam(def.hvat || 1),
     vuca: sam(0),
     skok: sam(0),
     vazduh: sam(0),
@@ -318,8 +319,8 @@ function elementi(S, def) {
       S.el[i] = e;
       S.vuca[i] = e.vuca || 0;
       if (vrsta === 'talasi' || vrsta === 'strmina') S.skok[i] = 1;
-      if (vrsta === 'korito') S.hvat[i] = 1 + 6.5 * e.putanja((i - od) / n, n * KORAK, e).kor;
-      if (vrsta === 'nagib') S.hvat[i] = 1 + 0.8 * Math.abs(e.putanja((i - od) / n, n * KORAK, e).ur);
+      if (vrsta === 'korito') S.hvat[i] *= 1 + 6.5 * e.putanja((i - od) / n, n * KORAK, e).kor;
+      if (vrsta === 'nagib') S.hvat[i] *= 1 + 0.8 * Math.abs(e.putanja((i - od) / n, n * KORAK, e).ur);
       if (vrsta === 'skok') {
         S.vazduh[i] = +(i >= od + RAMPA / KORAK && i < kraj - RAMPA / KORAK);
         if (S.vazduh[i] && !def.lava) S.jama[i] = 1;
@@ -489,4 +490,32 @@ function okvir(S, p, d = 0, v = 0) {
     d: r,
     u,
   };
+}
+
+// Beleške suvozača: [{ i, znak, smer, jako, t }] redom po stazi. smer je 1 za desno, -1 za levo, 0 za pravo.
+function beleske(S, def) {
+  const l = [];
+  const k = i => S.k[mod(i, S.N)];
+
+  for (let i = 0; i < S.N; ) {
+    const s = Math.sign(k(i));
+    let j = i;
+    let naj = 0;
+    while (j < S.N && Math.abs(k(j)) > 0.004 && Math.sign(k(j)) === s) naj = Math.max(naj, Math.abs(k(j++)));
+
+    if (j - i >= 5) {
+      const jako = naj > 0.02 ? 2 : naj > 0.011 ? 1 : 0;
+      const t = ['Blago ', '', 'Oštro '][jako] + (s > 0 ? 'desno' : 'levo');
+      l.push({ i, znak: 'krivina', smer: s, jako, t: t[0].toUpperCase() + t.slice(1) });
+    }
+    i = Math.max(j, i + 1);
+  }
+
+  for (const e of S.elementi) {
+    const t = { skok: 'Skok!', talasi: 'Grbine', strmina: 'Uzbrdo, pa strmo dole' }[e.vrsta];
+    if (t) l.push({ i: e.od, znak: 'skok', smer: 0, jako: e.vrsta === 'skok' ? 2 : 1, t });
+  }
+
+  for (const [od] of def.prepreke || []) l.push({ i: od, znak: 'pazi', smer: 0, jako: 1, t: 'Pazi, bale na putu' });
+  return l.sort((a, b) => a.i - b.i);
 }
