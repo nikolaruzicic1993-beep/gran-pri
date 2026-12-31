@@ -1,14 +1,16 @@
 // Glavna petlja: čuvanje, kamera, komande, trka na ekranu.
 const $ = i => document.getElementById(i);
-const KLJUC = 'granpri1';
+// ?proba=1: sve staze otključane i mnogo novca, a čuva se odvojeno, pa pravi napredak ostaje netaknut
+const PROBA = new URLSearchParams(location.search).get('proba') === '1';
+const KLJUC = PROBA ? 'granpri1-proba' : 'granpri1';
 const TELEFON = matchMedia('(pointer: coarse)').matches;
 
 const S = (() => {
   const p = {
-    novac: 500,
+    novac: PROBA ? 1e6 : 500,
     kola: {},
     izabran: 'vrabac',
-    ima: {},
+    ima: PROBA ? Object.fromEntries(STAZE.map(d => ['staza:' + d.id, 1])) : {},
     rekordi: {},
     pehari: {},
     izazovi: [],
