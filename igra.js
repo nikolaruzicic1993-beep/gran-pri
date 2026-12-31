@@ -13,7 +13,7 @@ function sacuvaj() { try { localStorage.setItem(KLJUC, JSON.stringify(S)); retur
 // Ime i slika deteta ostaju samo ovde, u memoriji telefona. Nikad ih ne upisivati u fajlove igre: repozitorijum je javan.
 const imeVozaca = () => S.vozac.ime, svojIzgled = b => ({ ...pocetniIzgled(b), broj: S.vozac.broj || izgledSada().broj });
 const izgledSada = () => ({ ...pocetniIzgled(bolidPo(S.izabran)), ...S.kola[S.izabran] });
-const novcem = n => n.toLocaleString('sr-Latn-RS'), vreme = t => `${Math.floor(t / 60)}:${(t % 60).toFixed(2).padStart(5, '0')}`;
+const novcem = n => n.toLocaleString('sr-Latn-RS'), vreme = t => { const s = Math.round(t * 100); return `${Math.floor(s / 6000)}:${(s % 6000 / 100).toFixed(2).padStart(5, '0')}`; };
 
 const r3 = new THREE.WebGLRenderer({ canvas: $('platno'), antialias: true, powerPreference: 'high-performance' });
 r3.shadowMap.enabled = true; r3.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -132,7 +132,7 @@ function pokreniTrku(stazaId, tezina, krugova, proba, slobodno, kup) {          
   for (let i = 0; i < 700; i++) IG.tragovi.setMatrixAt(i, _m.makeScale(0, 0, 0));
   scena = sc; pauza = false; document.body.className = 'uTrci' + (PRAZNIK ? ' praznik' : '') + (slobodno ? ' slobodno' : ''); $('napusti').textContent = slobodno ? 'Završi vožnju' : 'Napusti trku'; primeniKomande(); mapica(P); hud(true);
   if (naNagib() && !nagibRadi()) { IG.bezNagiba = true; primeniKomande(); poruka(TELEFON ? nagibRazlog || 'Nagib nije uključen, voziš volanom na ekranu' : '', 6); }
-  else if (slobodno) poruka(IG.duh ? 'Plavi duh vozi tvoj najbolji krug' : 'Odvezi krug, pa se trkaj sa svojim duhom', 4);
+  else if (slobodno) poruka(IG.duh ? 'Plavi duh vozi tvoj krug ' + vreme(IG.duh.t) : 'Odvezi krug, pa se trkaj sa svojim duhom', 4);
   else if (!S.savrsen) poruka('Pritisni gas tačno na zeleno', 3);
   budi(); ulaz.nula = 0;
   Zvuk.muzika(false); Zvuk.trka(T); kam.clearViewOffset(); r3.compile(sc, kam);
@@ -176,10 +176,11 @@ function obradi(T) {
   T.dog.length = 0;
 }
 function cuvajDuha(T) {                                          // najbolji krug vožnje postaje duh ako je brži od sačuvanog
-  if (!IG.naj || IG.duh && IG.duh.t <= IG.naj.t) return; IG.duh = IG.naj; try { localStorage.setItem(kljucDuha(T.staza.id), JSON.stringify(IG.duh)); } catch {}
+  if (IG.proba || !IG.naj || IG.duh && IG.duh.t <= IG.naj.t) return; IG.duh = IG.naj; try { localStorage.setItem(kljucDuha(T.staza.id), JSON.stringify(IG.duh)); } catch {}
 }
 function zavrsi(T) {
-  const m = T.igrac, n = nagrada(m.mesto, T.tezina, m.novcici, T.krugova), st = S.rekordi[T.staza.id]; n.rekord = !st || m.najbolji < st; if (n.rekord) S.rekordi[T.staza.id] = m.najbolji;
+  const m = T.igrac, n = nagrada(m.mesto, T.tezina, m.novcici, T.krugova), st = S.rekordi[T.staza.id]; n.rekord = !IG.proba && (!st || m.najbolji < st);      // bolid iz probne trke dete nema, pa njegov krug ne bi moglo da stigne
+  if (n.rekord) S.rekordi[T.staza.id] = m.najbolji;
   const ph = S.pehari[T.staza.id] ||= {}, br = IG.br; n.prva = m.mesto === 1 && ph[T.tezina] !== 1 ? n.plasman : 0; ph[T.tezina] = Math.min(ph[T.tezina] || 9, m.mesto);
   Object.assign(br, { novcici: m.novcici, pobeda: +(m.mesto === 1), postolje: +(m.mesto <= 3), cisto: +!br.zid, rekord: +n.rekord });
   S.novac += n.plasman + n.novcici + n.prva; n.izazovi = obradiIzazove(S, br); if (IG.kup) { IG.red = [...T.kola].sort((a, b) => a.mesto - b.mesto); n.kup = upisiKup(S, T.kola.map(k => k.mesto)); } cuvajDuha(T); sacuvaj(); IG.nagrada = n; IG.kraj = 3.2; IG.mestoCilj = m.mesto; Zvuk.efekat('kraj'); poruka(m.mesto === 1 ? imeVozaca() ? imeVozaca() + ' pobeđuje!' : 'Pobeda!' : m.mesto + '. mesto', 3);

@@ -52,7 +52,7 @@ function mestoDuha(D, t) { const a = t / DUH, i = Math.floor(a) * 4, w = a - Mat
 function izgledBota(b, R) {
   const c = () => BOJE[Math.floor(R() * BOJE.length)], o = n => Math.floor(R() * n), k = pocetniIzgled(b);
   Object.assign(k, { boja1: c(), boja2: c(), boja3: c(), lak: [0, 0, 1, 3, 4][o(5)], sara: o(14), broj: 2 + o(97), nalepnice: o(6), felne: o(9), gume: o(3), kaciga: o(4), kacigaBoja: c(), krilaBoja: c() });
-  if (PRAZNIK) { k.ukrasG = [0, 0, 2, 3, 4, 5, 6][o(7)]; k.ukrasN = [0, 0, 1, 2][o(4)]; k.lampice = o(3); }
+  const ukrasi = { ukrasG: [0, 0, 2, 3, 4, 5, 6][o(7)], ukrasN: [0, 0, 1, 2][o(4)], lampice: o(3) }; if (PRAZNIK) Object.assign(k, ukrasi);      // brojevi se troše uvek, da kraj praznika ne promeni ekipu usred šampionata
   return k;
 }
 
