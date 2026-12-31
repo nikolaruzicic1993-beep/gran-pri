@@ -6,16 +6,16 @@ function noviAuto(ime, bolid, izgled, bot) {
     kraj: 0, mesto: 1, tempo: 1, pomak: 0, krug: 0, krugT: 0, najbolji: 0, nagib: 0, ht: 0, leti: 0, vv: 0, yp: null, poleteo: false, okr: 0, zrak: false, odskok: 0 };
 }
 
+function protivnici(R, tz, imenaIgraca = []) {                    // isti redosled slučajnih brojeva daje istu ekipu, pa šampionat pamti samo seme
+  const imena = [...imenaIgraca, ...VOZACI.slice().sort(() => R() - .5)].slice(0, 7).sort(() => R() - .5), klase = BOLIDI.filter(b => b.klasa >= tz.klasa[0] && b.klasa <= tz.klasa[1]);
+  return imena.map((ime, i) => { const b = klase[Math.floor(R() * klase.length)], k = noviAuto(ime, b, izgledBota(b, R), true); k.vestina = tz.vestina * (1 - i * .012); k.nav = R() * 6; return k; });
+}
+
 function novaTrka({ staza, putanja, krugova, tezina, igrac, seme = 1, slobodno = false }) {
   if (slobodno) { tezina = 0; krugova = Infinity; }                // bez protivnika i bez cilja, uz pomoć kao na najlakšem nivou
-  const R = slucaj(seme), tz = TEZINE[tezina], S = putanja, kola = [], ig = { ...igrac };
-  const imena = [...(ig.protivnici || []), ...VOZACI.slice().sort(() => R() - .5)].slice(0, 7).sort(() => R() - .5), klase = BOLIDI.filter(b => b.klasa >= tz.klasa[0] && b.klasa <= tz.klasa[1]);
-  for (let i = 0; i < (slobodno ? 0 : 7); i++) {
-    const b = klase[Math.floor(R() * klase.length)], k = noviAuto(imena[i], b, izgledBota(b, R), true);
-    k.vestina = tz.vestina * (1 - i * .012); k.nav = R() * 6; kola.push(k);
-  }
+  const R = slucaj(seme), tz = TEZINE[tezina], S = putanja, ig = { ...igrac }, kola = slobodno ? [] : protivnici(R, tz, ig.protivnici);
   const m = noviAuto(ig.ime || 'Ti', ig.bolid, ig.izgled, false); if (ig.s) m.s = ig.s; m.vestina = .9; m.nav = 0; m.najMesto = slobodno ? 1 : 6;
-  kola.splice(5, 0, m);                                          // igrač kreće šesti, a sam je prvi
+  kola.splice(IGRAC, 0, m);                                      // u slobodnoj vožnji je sam, pa je prvi
   kola.forEach((k, i) => {
     const iza = 10 + i * 8; k.prog = -iza / KORAK; k.i = mod(Math.floor(k.prog), S.N);
     const d = i % 2 ? 3 : -3; k.x = S.x[k.i] - Math.cos(S.h[k.i]) * d; k.z = S.z[k.i] + Math.sin(S.h[k.i]) * d; k.h = S.h[k.i]; k.mesto = i + 1;
@@ -40,6 +40,14 @@ function novaTrka({ staza, putanja, krugova, tezina, igrac, seme = 1, slobodno =
   }
   return T;
 }
+
+// Duh: gde je bolid bio na svakih DUH sekundi kruga, kao niz [duž staze, u stranu, visina leta, ugao] u stotim delovima.
+const DUH = .1;
+function snimiDuha(D, t, ...q) {                                  // slika ne stiže tačno na desetinku, pa se položaj računa između dve slike
+  while (D.p.length / 4 * DUH <= t) { const w = D.pre ? (D.p.length / 4 * DUH - D.t) / (t - D.t) : 1; D.p.push(...q.map((x, i) => Math.round((D.pre ? D.pre[i] + (x - D.pre[i]) * w : x) * 100))); }
+  D.t = t; D.pre = q;
+}
+function mestoDuha(D, t) { const a = t / DUH, i = Math.floor(a) * 4, w = a - Math.floor(a); return t >= 0 && i + 7 < D.p.length ? [0, 1, 2, 3].map(k => (D.p[i + k] + (D.p[i + 4 + k] - D.p[i + k]) * w) / 100) : null; }
 
 function izgledBota(b, R) {
   const c = () => BOJE[Math.floor(R() * BOJE.length)], o = n => Math.floor(R() * n), k = pocetniIzgled(b);

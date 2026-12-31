@@ -157,6 +157,13 @@ const matObican = new THREE.MeshStandardMaterial({ vertexColors: true, roughness
 const matSvetli = new THREE.MeshBasicMaterial({ vertexColors: true });
 const matStaklo = new THREE.MeshStandardMaterial({ color: '#bfe6ff', roughness: .05, metalness: .2, transparent: true, opacity: .32, side: THREE.DoubleSide });
 
+function kacigaDelovi(M, k, ky, z) {
+  const c3 = k.boja3; M.push(lopta(.165, k.kacigaBoja, { y: ky, z, sy: 1.02, sz: 1.12 }), lopta(.15, '#0a0c12', { y: ky + .005, z: z + .04, sx: 1.03, sy: .42, sz: 1.08 }));
+  if (k.kaciga === 1) M.push(obruc(.166, .014, c3, { y: ky, z, ry: PI / 2, sx: 1.1 }));
+  if (k.kaciga === 2) M.push(lopta(.168, c3, { y: ky + .035, z: z - .015, sy: .86, sz: 1.08 }));
+  if (k.kaciga === 3) for (let i = 0; i < 5; i++) M.push(kutija(.03, .012, .11, ZLATO, { y: ky + .165, z: z - .01 + Math.cos(i * 1.257) * .04, x: Math.sin(i * 1.257) * .04, ry: i * 1.257 }));
+  if (k.kaciga === 4) M.push(kupa(.14, .26, CRVENO, { y: ky + .22, z: z - .06, rx: -.5, n: 12 }), obruc(.14, .035, '#ffffff', { y: ky + .11, z: z - .02, rx: PI / 2 - .3 }), kugla(.045, '#ffffff', { y: ky + .33, z: z - .13 }));
+}
 function napraviBolid(k, bolid, fino) {
   const A = [], V = [], M = [], S = [], G = [], kb = k.krilaBoja, c3 = k.boja3, obe = f => { f(-1); f(1); };
   // trup, nos, bokovi, poklopac
@@ -170,12 +177,8 @@ function napraviBolid(k, bolid, fino) {
   if (P === 4) V.push(letva(.7, .16, kb, { y: vrh + .31, z: -1.85, nagib: .15 }));
   if (P === 5) obe(s => V.push(plocaOblik([[-.4, vrh - .1], [-.9, vrh + .16], [-1.9, vrh + .08], [-2, vrh - .3]], .02, c3, { x: s * .14, rz: -s * .12 })));
   // vozač
-  M.push(lopta(1, '#0b0c0f', { y: vrh - .13, z: .22, sx: .27, sy: .11, sz: .48 }), lopta(.19, k.odelo, { y: vrh - .08, z: .06, sx: 1.35, sy: .8, sz: .9 }));
-  const ky = vrh + .13; M.push(lopta(.165, k.kacigaBoja, { y: ky, z: .06, sy: 1.02, sz: 1.12 }), lopta(.15, '#0a0c12', { y: ky + .005, z: .1, sx: 1.03, sy: .42, sz: 1.08 }));
-  if (k.kaciga === 1) M.push(obruc(.166, .014, c3, { y: ky, z: .06, ry: PI / 2, sx: 1.1 }));
-  if (k.kaciga === 2) M.push(lopta(.168, c3, { y: ky + .035, z: .045, sy: .86, sz: 1.08 }));
-  if (k.kaciga === 3) for (let i = 0; i < 5; i++) M.push(kutija(.03, .012, .11, ZLATO, { y: ky + .165, z: .05 + Math.cos(i * 1.257) * .04, x: Math.sin(i * 1.257) * .04, ry: i * 1.257 }));
-  if (k.kaciga === 4) M.push(kupa(.14, .26, CRVENO, { y: ky + .22, z: 0, rx: -.5, n: 12 }), obruc(.14, .035, '#ffffff', { y: ky + .11, z: .04, rx: PI / 2 - .3 }), kugla(.045, '#ffffff', { y: ky + .33, z: -.07 }));
+  M.push(lopta(1, '#0b0c0f', { y: vrh - .13, z: .22, sx: .27, sy: .11, sz: .48 }));
+  const ky = vrh + .13; if (!k.prazan) { M.push(lopta(.19, k.odelo, { y: vrh - .08, z: .06, sx: 1.35, sy: .8, sz: .9 })); kacigaDelovi(M, k, ky, .06); }      // prazan: vozač je na postolju
   M.push(obruc(.1, .014, CRNO, { y: vrh - .03, z: .47, rx: -.4 }));
   if (k.halo === 1) V.push(deo(new THREE.TorusGeometry(.3, .026, 8, 20, PI), kb, { rx: PI / 2, y: vrh + .19, z: .22, sz: 1.35 }), cev([0, vrh + .19, .62], [0, vrh - .1, .74], .022, kb), cev([.3, vrh + .19, .22], [.27, vrh - .02, -.2], .024, kb), cev([-.3, vrh + .19, .22], [-.27, vrh - .02, -.2], .024, kb));
   if (k.halo === 2) { G.push(deo(new THREE.CylinderGeometry(.27, .33, .34, 20, 1, true, -PI / 2, PI), '#fff', { y: vrh + .06, z: .25, sz: 1.5 })); V.push(deo(new THREE.TorusGeometry(.27, .018, 6, 20, PI), kb, { rx: PI / 2, y: vrh + .23, z: .25, sz: 1.5 })); }
@@ -263,4 +266,9 @@ let _krug; function mekKrug() {
   if (_krug) return _krug; const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 0, 32, 32, 32);
   g.addColorStop(0, '#fff'); g.addColorStop(.5, 'rgba(255,255,255,.55)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); return _krug = new THREE.CanvasTexture(c);
 }
-function baciBolid(g) { g.traverse(o => { if (o.isMesh) { o.geometry.dispose(); if (![matObican, matSvetli, matStaklo].includes(o.material)) { if (o.material.map !== _krug) o.material.map?.dispose(); o.material.dispose(); } } }); g.removeFromParent(); }
+const baciMaterijal = m => { if ([matObican, matSvetli, matStaklo].includes(m)) return; if (m.map !== _krug) m.map?.dispose(); m.dispose(); };
+function baciBolid(g) { g.traverse(o => { if (o.isMesh) { o.geometry.dispose(); baciMaterijal(o.material); } }); g.removeFromParent(); }
+const matDuh = new THREE.MeshStandardMaterial({ color: '#bfeaff', emissive: '#2f9fe0', emissiveIntensity: .7, roughness: .4, transparent: true, opacity: .5 });
+function napraviDuha(k, bolid) {                                 // isti bolid, ceo od providnog plavog stakla
+  const g = napraviBolid({ ...k, neon: '' }, bolid), u = g.userData; g.traverse(o => { if (o.isMesh) { baciMaterijal(o.material); o.material = matDuh; o.castShadow = false; } }); u.dno.visible = u.svetlo.visible = false; return g;
+}

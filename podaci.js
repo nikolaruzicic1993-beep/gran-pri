@@ -77,6 +77,17 @@ const VREDNOST_NOVCICA = 10;
 const nagrada = (mesto, tezina, novcici, krugova) =>
   ({ plasman: Math.round(PLASMAN[mesto - 1] * TEZINE[tezina].mnozi * krugova / 3), novcici: novcici * VREDNOST_NOVCICA });
 
+// Šampionat: tri kupa, u svakom nekoliko trka sa istim protivnicima. K je šampionat u toku (S.sampionat); bodovi idu po mestu učesnika na startu, pa ih ne kvari promena imena.
+const KUPOVI = [{ id: 'mali', ime: 'Mali kup', opis: 'Tri staze za zagrevanje', staze: ['grad', 'planina', 'pustinja'] }, { id: 'vatreni', ime: 'Vatreni kup', opis: 'Petlja, vulkan i slatkiši', staze: ['plaza', 'vulkan', 'slatkisi'] }, { id: 'zvezdani', ime: 'Zvezdani kup', opis: 'Četiri najluđe staze', staze: ['svemir', 'neon', 'pol', 'okean'] }];
+const BODOVI = [10, 8, 6, 5, 4, 3, 2, 1], IGRAC = 5, kupPo = id => KUPOVI.find(q => q.id === id);      // IGRAC: igrač kreće šesti
+const noviKup = (id, tezina, krugova, seme) => ({ id, tezina, krugova, seme, trka: 0, bodovi: Array(8).fill(0) });
+const krajKupa = K => K.trka >= kupPo(K.id).staze.length;
+const poredakKupa = K => K.bodovi.map((b, i) => i).sort((a, b) => K.bodovi[b] - K.bodovi[a] || (b === IGRAC) - (a === IGRAC) || a - b);      // sa istim brojem bodova igrač je ispred
+function upisiKup(S, mesta) {                                    // mesta: mesto svakog učesnika u završenoj trci; posle poslednje trke vraća nagradu
+  const K = S.sampionat; mesta.forEach((m, i) => K.bodovi[i] += BODOVI[m - 1]); K.trka++; if (!krajKupa(K)) return 0;
+  const m = poredakKupa(K).indexOf(IGRAC) + 1, n = 2 * nagrada(m, K.tezina, 0, K.krugova).plasman, p = S.kupovi[K.id] ||= {}; p[K.tezina] = Math.min(p[K.tezina] || 9, m); S.novac += n; return n;
+}
+
 // Izazovi: tri su uvek aktivna, napredak se sabira kroz završene trke, a ispunjen se menja novim. id je i ključ brojača u trci.
 const IZAZOVI = [
   { id: 'novcici', opis: 'Skupi 60 novčića', cilj: 60, nagrada: 400 }, { id: 'pogodak', opis: 'Pogodi 4 protivnika', cilj: 4, nagrada: 500 },
