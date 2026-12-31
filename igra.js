@@ -1645,12 +1645,7 @@ function mapica(P) {
 // Suvozač na šumskom reliju: najavi šta dolazi oko dve sekunde ranije.
 function suvozac(T) {
   const m = T.igrac;
-  const b = m.kraj
-    ? null
-    : IG.beleske.find(q => {
-        const r = razmak(T.S, m.prog, q.i);
-        return r > 0 && r < 25 + m.f * 1.9;
-      });
+  const b = m.kraj ? null : najava(T.S, IG.beleske, m);
   if (b === IG.beleska) return;
   IG.beleska = b;
   const e = $('suvozac');

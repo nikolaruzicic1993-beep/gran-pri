@@ -653,8 +653,10 @@ function dajMoc(T, k, c) {
 }
 
 function mete(T, k, n) {
-  // najbliži ispred, a prvom u trci najbliži iza njega
-  const o = T.kola.filter(o => o !== k && !o.kraj);
+  // najbliži ispred, a prvom u trci najbliži iza njega; hitac ne može preko ostrva na račvi, a grom (svih 7) stiže svuda
+  const el = q => T.S.ostrvo[q.i] && T.S.el[q.i];
+  const drugiPut = o => n < 7 && el(k) && el(k) === el(o) && o.d * k.d < 0;
+  const o = T.kola.filter(o => o !== k && !o.kraj && !drugiPut(o));
   const isp = o.filter(o => o.prog > k.prog).sort((a, b) => a.prog - b.prog);
   return (isp.length ? isp : o.sort((a, b) => b.prog - a.prog)).slice(0, n);
 }
@@ -839,12 +841,13 @@ function korakTrke(T, dt) {
 
   for (const c of T.turbo) {
     if (c.A) c.d = gdeLopta(c, T.t);
-    for (const k of kola)
-      if (k.nitro < 0.5 && blizu(k, c.i, c.d, 3, c.A ? 3 : 2.2)) {
-        k.nitro = 1.1;
-        if (c.A) k.baterija = 1;
-        T.dog.push({ v: 'turbo', k, kapija: !!c.A });
-      }
+    for (const k of kola) {
+      if (!blizu(k, c.i, c.d, 3, c.A ? 3 : 2.2)) continue;
+      if (c.A) k.baterija = 1; // i dok nitro još traje
+      if (k.nitro >= 0.5) continue;
+      k.nitro = 1.1;
+      T.dog.push({ v: 'turbo', k, kapija: !!c.A });
+    }
   }
 
   for (const o of T.odskoci)

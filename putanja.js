@@ -527,10 +527,10 @@ function kodPuta(S, a, p) {
   });
 }
 
-// Mesto u prostoru za položaj p duž staze, d u stranu i v iznad puta, sa pravcima: t napred, d desno, u nagore.
 // stanica puta na strani na kojoj je d
 const strana = (q, d) => (q.gr ? q.gr[+(d > 0)] : q);
 
+// Mesto u prostoru za položaj p duž staze, d u stranu i v iznad puta, sa pravcima: t napred, d desno, u nagore.
 function okvir(S, p, d = 0, v = 0) {
   const i = mod(Math.floor(p), S.N);
   const n = S.el[i] ? 4 : 1;
@@ -558,7 +558,7 @@ function okvir(S, p, d = 0, v = 0) {
   };
 }
 
-// Beleške suvozača: [{ i, znak, smer, jako, t }] redom po stazi. smer je 1 za desno, -1 za levo, 0 za pravo.
+// Beleške suvozača: [{ i, znak, smer, jako, t }], važnije prve, jer se vidi samo jedna. smer je 1 za desno, -1 za levo, 0 za pravo.
 function beleske(S, def) {
   const l = [];
   const k = i => S.k[mod(i, S.N)];
@@ -584,5 +584,13 @@ function beleske(S, def) {
   }
 
   for (const [od] of def.prepreke || []) l.push({ i: od, znak: 'pazi', smer: 0, jako: 1, t: 'Pazi, bale na putu' });
-  return l.sort((a, b) => a.i - b.i);
+  const krivina = q => +(q.znak === 'krivina');
+  return l.sort((a, b) => b.jako - a.jako || krivina(a) - krivina(b) || a.i - b.i);
 }
+
+// najvažnija beleška u naredne dve sekunde vožnje
+const najava = (S, l, k) =>
+  l.find(q => {
+    const r = razmak(S, k.prog, q.i);
+    return r > 0 && r < 25 + k.f * 1.9;
+  });
