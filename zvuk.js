@@ -144,7 +144,7 @@ const Zvuk = (() => {
           q.j.gain.setTargetAtTime(i < 2 ? Math.sin(u) * 0.75 : Math.cos(u), t, 0.03);
         });
         lp.frequency.setTargetAtTime(1300 + rpm * (0.12 + gas * 0.75), t, 0.035);
-        g.gain.setTargetAtTime(jac * (0.4 + gas * 0.6) * (0.6 + (rpm / 18000) * 0.4) * 3, t, 0.03);
+        g.gain.setTargetAtTime(jac * (0.3 + gas * 0.7) * (0.6 + (rpm / 18000) * 0.4) * 3, t, 0.03);
         if (p.pan) p.pan.setTargetAtTime(pan, t, 0.05);
       },
       stani() {

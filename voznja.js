@@ -297,7 +297,8 @@ function vozi(T, k, dt) {
     a += 13;
   }
   if (van) vm *= k.nitro > 0 ? 0.75 : 0.45;
-  k.st += stegni(k.zeljeniSt - k.st, -dt * 11, dt * 11);
+  const brzina = k.bot ? 11 : 18; // koliko brzo točkovi prate volan
+  k.st += stegni(k.zeljeniSt - k.st, -dt * brzina, dt * brzina);
   const gas = vrti || leti || k.menja > 0 ? 0 : k.gas;
   const koc = leti ? 0 : vrti ? 0.35 : k.koc; // u vazduhu točkovi ne hvataju put
   let f = k.f;
@@ -309,8 +310,9 @@ function vozi(T, k, dt) {
   else if (koc > 0) f = f > 0.5 ? Math.max(0, f - k.s.b * koc * dt) : vrti ? f : Math.max(-13, f - 10 * koc * dt);
   else if (f < 0 && gas) f = Math.min(0, f + 30 * dt);
   else if (f > vm) f -= Math.min(f - vm, (van ? 45 : 22) * dt);
-  else if (gas) f = Math.min(vm, f + a * gas * (1.04 - (f / vm) ** 2) * dt);
-  else f -= Math.sign(f) * Math.min(Math.abs(f), (3 + f * f * 0.0022) * dt);
+  else if (gas) f = Math.min(vm, f + a * gas * (1.3 - (0.3 * f) / vm) * (1.04 - (f / vm) ** 2) * dt);
+  // pušten gas: motor koči
+  else f -= Math.sign(f) * Math.min(Math.abs(f), (5 + f * f * 0.003) * dt);
 
   const niz = Math.cos(k.h - k.ht);
   if (!leti && Math.abs(f) > 1) f -= k.nagib * TEZA * dt * niz;
@@ -329,6 +331,8 @@ function vozi(T, k, dt) {
       Math.sign(f) *
       (leti ? 0.35 : 1); // kočnica igraču oštrije uvlači nos u krivinu
 
+  // na gasu zadnji točkovi pomalo klize, najviše pri maloj brzini; bez gasa bolid odmah prati nos
+  const drzi = k.bot ? 13 : 17 - gas * 10 * Math.max(0, 1 - af / 50);
   const vx = Math.sin(k.h) * f - Math.cos(k.h) * l;
   const vz = Math.cos(k.h) * f + Math.sin(k.h) * l;
   k.h += (k.okr - w) * dt;
@@ -336,7 +340,7 @@ function vozi(T, k, dt) {
   const sn = Math.sin(k.h);
   const cs = Math.cos(k.h);
   f = vx * sn + vz * cs;
-  l = (-vx * cs + vz * sn) * Math.exp(-dt * (leti ? 0.5 : k.klizi > 0 ? 1.5 : van ? 6 : 13));
+  l = (-vx * cs + vz * sn) * Math.exp(-dt * (leti ? 0.5 : k.klizi > 0 ? 1.5 : van ? 6 : drzi));
   k.vx = f * sn - l * cs;
   k.vz = f * cs + l * sn;
   // u petlji je put duži nego na ravnoj stazi
@@ -397,8 +401,9 @@ function vozi(T, k, dt) {
   } else if (k.brz > 1 && u < TOP[k.brz - 2] * 0.8) k.brz--;
   if (tr !== k.brz) T.dog.push({ v: 'brzina', k, gore: k.brz > tr });
   let cilj = 4500 + 13800 * Math.min(1.04, u / TOP[k.brz - 1]);
+  if (gas && k.brz === 1) cilj = Math.max(cilj, 12500); // u polasku točkovi proklizavaju, pa motor odmah urla
   if (!T.krece) cilj = 4500 + k.gas * 9500 + (k.gas ? Math.sin(T.t * 22) * 700 : 0);
-  k.rpm += (cilj - k.rpm) * Math.min(1, dt * (k.brz === 1 ? 7 : 16));
+  k.rpm += (cilj - k.rpm) * Math.min(1, dt * 16);
   // krugovi
   const kr = Math.floor(k.prog / S.N);
 

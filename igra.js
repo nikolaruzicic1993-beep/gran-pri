@@ -746,6 +746,9 @@ function pokreniTrku(stazaId, tezina, krugova, proba, slobodno, kup) {
     nag: 0,
     uz: 0,
     trese: 0,
+    guraj: [0, 0], // koliko gas i kočnica pomeraju kameru, i brzina tog pomeranja
+    gasBio: 0,
+    pukao: -9,
     kraj: 0,
     smer: 0,
     hudT: 0,
@@ -1127,6 +1130,13 @@ function crtajTrku(dt) {
     if (T.krece && S.pod.pomoc) pomozi(T, m, dt);
   }
 
+  // pušten gas na visokim obrtajima: izduv pukne i sevne
+  if (IG.gasBio && !m.gas && m.rpm > 12000 && T.krece && !m.zrak && IG.t - IG.pukao > 0.5) {
+    IG.pukao = IG.t;
+    Zvuk.efekat('pucanj');
+  }
+  IG.gasBio = m.gas;
+
   // savršen start: gas pritisnut u trenutku kad se upali zeleno
   const pg = !!(ulaz.gas || tas.ArrowUp || tas.KeyW);
   if (pg && !IG.gasPre) IG.gasT = IG.t;
@@ -1203,8 +1213,8 @@ function crtajTrku(dt) {
     for (const e of T.udari) if (e.k === k) v.brzT[2] -= Math.min(2.2, e.j * 0.13);
 
     [
-      stegni(-v.ax * 0.0011, -0.03, 0.05),
-      stegni(v.aw * 0.0013 + k.l * 0.01, -0.07, 0.07),
+      stegni(-v.ax * 0.0022, -0.045, 0.055),
+      stegni(v.aw * 0.0018 + k.l * 0.01, -0.09, 0.09),
       (k.van && k.f > 8 ? (Math.random() - 0.5) * 0.16 : 0) + (k.zrak ? 0.07 : 0),
     ].forEach((c, j) => {
       v.brzT[j] += ((c - v.telo[j]) * 150 - v.brzT[j] * 13) * dt;
@@ -1231,7 +1241,8 @@ function crtajTrku(dt) {
     if (d > 9000) return;
     const mesto = (x, y, z) => _p.set(x, y, z).applyQuaternion(v.q).add(X);
     const [bx, by, bz] = _z.set(0, 0, k.f).applyQuaternion(v.q).toArray();
-    const nit = k.nitro > 0 || k.turboRadi;
+    const nit = k.nitro > 0 || k.turboRadi || (k === m && IG.t - IG.pukao < 0.12);
+    const polazak = k.gas && k.f > 1 && k.f < 13;
 
     if (nit && Math.random() < dt * 90)
       for (const p of u.plamen) {
@@ -1242,7 +1253,7 @@ function crtajTrku(dt) {
 
     if (k.zvezda > 0 && Math.random() < dt * 40) cest.prsni(X.x, X.y + 0.8, X.z, 1, 3, SIJALICE);
 
-    if (((k.van && k.f > 12) || k.vrti > 0 || Math.abs(k.l) > 4.6) && !k.zrak && Math.random() < dt * 60)
+    if (((k.van && k.f > 12) || k.vrti > 0 || polazak || Math.abs(k.l) > 4.6) && !k.zrak && Math.random() < dt * 60)
       for (const q of [-0.8, 0.8]) {
         const { x, y, z } = mesto(q, 0.2, -1.7);
 
@@ -1262,7 +1273,7 @@ function crtajTrku(dt) {
 
     // tragovi guma pri klizanju, jakom kočenju i polasku
     const guma =
-      !k.van && !k.zrak && (k.vrti > 0 || Math.abs(k.l) > 5 || (k.koc && k.f > 34) || (k.gas && k.f < 13 && k.f > 1));
+      !k.van && !k.zrak && (k.vrti > 0 || Math.abs(k.l) > 5 || (k.koc && k.f > 34) || polazak);
 
     if (!guma) v.trag = null;
     else {
@@ -1379,11 +1390,19 @@ function crtajTrku(dt) {
   const vi = vis[T.kola.indexOf(m)];
   const X = vi.g.position;
   IG.nag += (m.nagib - IG.nag) * Math.min(1, dt * 7);
-  const tr = IG.trese * 0.5;
+  const nit = m.nitro > 0 || m.turboRadi;
+  // gas gurne kameru unazad, a kočnica je povuče napred; slika podrhtava sa brzinom, pri polasku i na turbu
+  const mirna = MIRNO.matches || m.kraj;
+  const gur = mirna ? 0 : stegni(vi.ax * 0.055, -1.5, 1.4);
+  IG.guraj[1] += ((gur - IG.guraj[0]) * 200 - IG.guraj[1] * 20) * dt;
+  IG.guraj[0] += IG.guraj[1] * dt;
+  const gu = IG.guraj[0];
+  const drhti = mirna || m.zrak ? 0 : (m.f / 70) ** 2 * 0.03 + (nit ? 0.04 : 0) + (m.gas && m.f < 20 ? 0.03 : 0);
+  const tr = IG.trese * 0.5 + drhti;
   const sl = () => (Math.random() - 0.5) * tr;
   IG.dug += ((P.vazduh[m.i] ? 1 : 0) - IG.dug) * Math.min(1, dt * 2.5);
   if (st.pad) st.pad.visible = !P.el[m.i]?.tunel; // u velikom skoku kamera se odmakne, a u tunelu ne pada sneg
-  let dal = [6.6, 9.5, -0.1, 0][rez] + (uspravno ? 1.6 : 0) + m.f * 0.012 + (rez < 2 ? IG.dug * 4.5 : 0);
+  let dal = [6.6, 9.5, -0.1, 0][rez] + (uspravno ? 1.6 : 0) + m.f * 0.012 + gu + (rez < 2 ? IG.dug * 4.5 : 0);
   let vis2 = [2.5, 3.9, 0, 0][rez] + (uspravno ? 0.7 : 0) + (rez < 2 ? IG.dug * 1.6 : 0);
 
   if (IG.faza === 'uvod' && IG.t < 2.8) {
@@ -1399,7 +1418,7 @@ function crtajTrku(dt) {
   } else if (rez === 2) {
     kam.up.set(0, 1, 0).applyQuaternion(vi.q);
     kam.position
-      .set(sl(), 1.62 + sl(), -0.75)
+      .set(sl(), 1.62 + sl(), -0.75 - gu * 0.1)
       .applyQuaternion(vi.q)
       .add(X);
     kam.lookAt(_p.set(0, 0.55, 14).applyQuaternion(vi.q).add(X));
@@ -1432,11 +1451,12 @@ function crtajTrku(dt) {
     kam.position.z += sl();
     kam.lookAt(_z);
     kam.up.copy(GORE);
-    kam.rotateZ(-m.st * 0.025);
+    kam.rotateZ(-m.st * 0.04);
   }
+  if (rez < 3) kam.rotateX(gu * 0.012);
 
-  const cf = 58 + m.f * 0.16 + (m.nitro > 0 || m.turboRadi ? 9 : 0);
-  IG.fov = (IG.fov || cf) + (cf - (IG.fov || cf)) * dt * 5;
+  const cf = 58 + m.f * 0.16 + gu * 3 + (nit ? 9 : 0);
+  IG.fov = (IG.fov || cf) + (cf - (IG.fov || cf)) * Math.min(1, dt * 8);
   const vf = uspravno
     ? stegni((2 * Math.atan(Math.tan((IG.fov * 0.42 * PI) / 180) / kam.aspect) * 180) / PI, 60, 88)
     : IG.fov;
@@ -1450,7 +1470,7 @@ function crtajTrku(dt) {
 
   {
     const u = linije.material.uniforms;
-    const c = MIRNO.matches || m.kraj ? 0 : stegni((m.f - 58) / 34, 0, 0.55) + (m.nitro > 0 || m.turboRadi ? 0.3 : 0);
+    const c = MIRNO.matches || m.kraj ? 0 : stegni((m.f - 58) / 34, 0, 0.55) + (nit ? 0.3 : 0);
     u.j.value += (c * 0.8 - u.j.value) * Math.min(1, dt * 5);
     u.t.value = (u.t.value + (m.f * dt) / 34) % 1;
     linije.visible = u.j.value > 0.01;
