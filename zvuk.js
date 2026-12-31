@@ -1,6 +1,6 @@
 // Zvuk: motor, gume, šljunak, udarci i publika su snimci (CC0, vidi IZVORI.txt), a signali i praznična muzika su sintetizovani.
 const Zvuk = (() => {
-  let c, izlaz, muzikaG, motorG, sumB, spreman = false; const motori = [];
+  let c, izlaz, muzikaG, motorG, odjek, sumB, spreman = false; const motori = [];
   // Snimci pravih trkačkih V8 (CC0, vidi IZVORI.txt). u: učestalost petlje, r: obrtaji u minuti po hercu.
   const SNIMCI = [['motor-visoki-1.wav', 500, 30], ['motor-visoki-2.wav', 530, 30], ['motor-niski.wav', 62, 120]], RUB = .01;   // RUB: ponovljen zvuk na krajevima fajla, van petlje
   let petlje = null, snimci = null;
@@ -31,7 +31,8 @@ const Zvuk = (() => {
     const K = window.AudioContext || window.webkitAudioContext; if (!K) return;
     try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch {}
     c = new K(); izlaz = c.createDynamicsCompressor(); izlaz.threshold.value = -14; izlaz.ratio.value = 5; const m = c.createGain(); m.gain.value = .8; izlaz.connect(m); m.connect(c.destination);
-    motorG = c.createGain(); motorG.connect(izlaz); muzikaG = c.createGain(); muzikaG.connect(izlaz);
+    motorG = c.createGain(); motorG.connect(izlaz); { const d = c.createDelay(.5), v = c.createGain(); d.delayTime.value = .085; v.gain.value = .42; odjek = c.createGain(); odjek.gain.value = 0; motorG.connect(odjek); odjek.connect(d); d.connect(v); v.connect(d); d.connect(izlaz); }      // odjek u tunelu
+    muzikaG = c.createGain(); muzikaG.connect(izlaz);
     sumB = c.createBuffer(1, c.sampleRate * 2, c.sampleRate); const d = sumB.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     c.resume(); spreman = true; glasnoca();
     cekajSnimke(); ucitajDodatne();
@@ -50,7 +51,7 @@ const Zvuk = (() => {
     turbo: () => { sum(.8, 500, 5200, .35, 1.4); ton(120, 520, .5, 'sawtooth', .08); }, raketa: () => sum(.9, 2400, 300, .5, .9), grudva: () => sum(.18, 1400, 500, .4), mrlja: () => ton(300, 90, .3, 'sine', .4),
     stit: () => { ton(392, 784, .4, 'triangle', .2); ton(588, 1176, .4, 'sine', .12); }, grom: () => { sum(1.4, 1800, 60, .8, .5, 'lowpass'); ton(90, 30, .9, 'sawtooth', .3); }, zvezda: () => [784, 988, 1175, 1568, 1175, 1568].forEach((f, i) => ton(f, f, .12, 'square', .07, i * .08)),
     pogodak: () => { sum(.4, 900, 120, .8, .6, 'lowpass'); ton(700, 180, .6, 'sawtooth', .1); }, odbijeno: () => ton(1200, 1800, .2, 'triangle', .25), sudar: j => { if (pusti(j > 9 ? 'udar-jak' : 'udar-lak', stegni(.22 + j * .05, 0, .95), j > 9 ? 1 : 1.15)) return; sum(.16, 1600, 260, Math.min(.8, .15 + j * .04), .7, 'lowpass'); ton(130, 60, .14, 'square', Math.min(.2, j * .02)); }, zid: j => { sum(.3, 3200, 900, Math.min(.35, .08 + j * .02), 1.2); if (j < 12 || !pusti('udar-lom', Math.min(.9, .3 + j * .025))) efekti.sudar(j); },
-    skok: () => sum(.7, 300, 1500, .22, .7), doskok: j => { if (!pusti('doskok', stegni(.25 + j * .045, 0, 1), .85)) ton(110, 40, .25, 'sine', .6); pusti('kocenje', .1, 1.3); },
+    skok: v => { sum(v ? 1.8 : .7, 300, v ? 2200 : 1500, .22, .7); if (v) pusti('publika', .35); }, doskok: j => { if (!pusti('doskok', stegni(.25 + j * .045, 0, 1), .85)) ton(110, 40, .25, 'sine', .6); pusti('kocenje', .1, 1.3); },
     krug: () => [659, 784, 1046].forEach((f, i) => ton(f, f, .16, 'triangle', .2, i * .09)), kraj: () => [523, 659, 784, 1046, 784, 1046, 1318].forEach((f, i) => ton(f, f, .3, 'triangle', .22, i * .12)), kupi: () => { efekti.novcic(); sum(.12, 5000, 3000, .12); }, klik: () => ton(620, 480, .05, 'triangle', .1),
     pucanj: () => { for (let i = 0; i < 3; i++) sum(.05, 900 + Math.random() * 900, 220, .35 * Math.random() + .12, .8, 'bandpass', i * .055 + Math.random() * .04); }, menja: () => sum(.05, 2600, 900, .1) };
 
@@ -59,20 +60,21 @@ const Zvuk = (() => {
   let redni = 0;                                                    // ako trka počne pre nego što se snimci učitaju, motor se uključi čim stignu
   async function trka(T) { prekini(); if (!spreman) return; const z = redni; vetar = stalni(900, .5); guma = stalni(1900, 6, zv.klizanje); sljunak = stalni(420, .7, zv.sljunak); koci = zv.kocenje && stalni(0, 0, zv.kocenje); publika = zv.publika && stalni(0, 0, zv.publika); ucitajDodatne();
     if (await cekajSnimke() && z === redni) motori.push(motor(c, motorG, T.igrac.izgled.zvuk), motor(c, motorG, 0), motor(c, motorG, 3)); }
-  function prekini() { redni++; motori.splice(0).forEach(m => m.stani()); for (const v of [vetar, guma, koci, sljunak, publika]) if (v) { v.g.gain.setTargetAtTime(0, c.currentTime, .05); v.s.stop(c.currentTime + .4); } vetar = guma = koci = sljunak = publika = null; fijuk = -9; }
+  function prekini() { redni++; odjek?.gain.setTargetAtTime(0, c.currentTime, .05); motori.splice(0).forEach(m => m.stani()); for (const v of [vetar, guma, koci, sljunak, publika]) if (v) { v.g.gain.setTargetAtTime(0, c.currentTime, .05); v.s.stop(c.currentTime + .4); } vetar = guma = koci = sljunak = publika = null; fijuk = -9; }
   function osvezi(T) {
     if (!vetar) return; const m = T.igrac, t = c.currentTime; if (c.state !== 'running') return;
     if (motori.length) {
-    const nit = m.nitro > 0 || m.turboRadi; motori[0].postavi((m.leti > .3 ? m.rpm * 1.06 : m.rpm) * (1 + .006 * Math.sin(t * 7) + .004 * Math.sin(t * 17)), m.menja > 0 ? .05 : m.leti > .3 ? .8 : m.gas * (nit ? 1.25 : 1), nit ? .56 : .5);      // blago treperenje obrtaja, da motor ne zvuči kao jedan ton
+    const nit = m.nitro > 0 || m.turboRadi; motori[0].postavi((m.zrak ? m.rpm * 1.06 : m.rpm) * (1 + .006 * Math.sin(t * 7) + .004 * Math.sin(t * 17)), m.menja > 0 ? .05 : m.zrak ? .8 : m.gas * (nit ? 1.25 : 1), nit ? .56 : .5);      // blago treperenje obrtaja, da motor ne zvuči kao jedan ton
     const bl = T.kola.filter(k => k !== m).map(k => [Math.hypot(k.x - m.x, k.z - m.z), k]).sort((a, b) => a[0] - b[0]);
     for (const [r, k] of bl) { if (r < 7 && !k.pored && Math.abs(m.f - k.f) > 3 && t - fijuk > .6) { fijuk = t; pusti('fijuk', .32, 1.1, stegni((-(k.x - m.x) * Math.cos(m.h) + (k.z - m.z) * Math.sin(m.h)) / 5, -.7, .7)); } if (r < 7) k.pored = true; else if (r > 11) k.pored = false; }      // mimoilaženje
     for (const i of [1, 2]) { if (!bl[i - 1]) break; const [r, k] = bl[i - 1], dx = k.x - m.x, dz = k.z - m.z, vr = ((k.vx - m.vx) * dx + (k.vz - m.vz) * dz) / (r + .1); motori[i].postavi(k.rpm, k.gas, .34 / (1 + r * r / 160), stegni((-dx * Math.cos(m.h) + dz * Math.sin(m.h)) / 14, -.8, .8), stegni(1 - vr / 340, .75, 1.3)); }
     }
     vetar.g.gain.setTargetAtTime(Math.min(.16, m.f * m.f / 60000), t, .1); vetar.q.frequency.setTargetAtTime(500 + m.f * 14, t, .1);
-    const tlo = m.leti < .2 && !m.van, j = (v, x, br = 1) => { if (!v) return; v.g.gain.setTargetAtTime(x, t, .05); v.s.playbackRate.setTargetAtTime(br, t, .08); }, ub = m.f / 70, sn = zv.klizanje ? 1.5 : 1;
+    odjek.gain.setTargetAtTime(T.S.el?.[m.i]?.vrsta === 'tunel' ? .7 : 0, t, .08);
+    const tlo = !m.zrak && !m.van, j = (v, x, br = 1) => { if (!v) return; v.g.gain.setTargetAtTime(x, t, .05); v.s.playbackRate.setTargetAtTime(br, t, .08); }, ub = m.f / 70, sn = zv.klizanje ? 1.5 : 1;
     j(guma, !tlo ? 0 : m.vrti > 0 ? .3 * sn : stegni((Math.abs(m.l) - 2.6) * .07, 0, .22) * sn + (!koci && m.koc > .5 && m.f > 25 ? .05 : 0), zv.klizanje ? .8 + ub * .35 : 1);
     j(koci, tlo && m.koc > .5 && m.f > 14 ? stegni((m.f - 10) / 60, .08, .34) : 0, .75 + ub * .4);
-    j(sljunak, m.van && m.leti < .2 ? stegni(m.f / 38, 0, .8) : 0, .7 + ub * .7);
+    j(sljunak, m.van && !m.zrak ? stegni(m.f / 38, 0, .8) : 0, .7 + ub * .7);
     const kod = Math.abs(((m.prog + T.S.N / 2) % T.S.N + T.S.N) % T.S.N - T.S.N / 2 + 4) * 4; j(publika, .5 / (1 + (kod / 55) ** 2) + (T.krece && T.t < 3 ? .12 : 0));      // tribine su oko starta
   }
   // Muzika u meniju: narodne praznične melodije bez autorskih prava, a van praznika kratka tema. [polutonovi od C4, trajanje u osminama]

@@ -8,6 +8,7 @@ const S = (() => {
 })();
 if (!S.kola.vrabac) S.kola.vrabac = pocetniIzgled(BOLIDI[0]);
 dopuniIzazove(S);
+if (S.staze !== 2) { for (const d of STAZE) if (d.elementi) delete S.rekordi[d.id]; S.staze = 2; }      // staze sa elementima su dobile nov oblik, pa stari rekordi krugova ne važe
 function sacuvaj() { try { localStorage.setItem(KLJUC, JSON.stringify(S)); return true; } catch { return false; } }
 // Ime i slika deteta ostaju samo ovde, u memoriji telefona. Nikad ih ne upisivati u fajlove igre: repozitorijum je javan.
 const imeVozaca = () => S.vozac.ime, svojIzgled = b => ({ ...pocetniIzgled(b), ...(S.vozac.broj ? { broj: S.vozac.broj } : {}) });
@@ -94,7 +95,10 @@ function smerVolana() {
 }
 
 // ---------- trka ----------
-const poklonGeo = (() => { if (PRAZNIK) return spoji([kutija(1.5, 1.5, 1.5, CRVENO), kutija(1.54, 1.54, .34, '#fff'), kutija(.34, 1.54, 1.54, '#fff'), deo(new THREE.TorusGeometry(.28, .09, 6, 10), '#fff', { x: .28, y: .92, ry: .5 }), deo(new THREE.TorusGeometry(.28, .09, 6, 10), '#fff', { x: -.28, y: .92, ry: -.5 })]); return spoji([kutija(1.5, 1.5, 1.5, '#1f5fd0'), kutija(1.1, 1.1, 1.56, '#ffd23c'), kutija(1.56, 1.1, 1.1, '#ffd23c')]); })();
+// Sličica moći je ista na kutiji i na dugmetu: beli lik iz MOCI na njenoj boji.
+function crtajMoc(x, q, w) { x.fillStyle = q.boja; x.fillRect(0, 0, w, w); x.strokeStyle = '#fff'; x.lineWidth = w * .09; x.strokeRect(0, 0, w, w); x.fillStyle = '#fff'; x.translate(w * .2, w * .2); x.scale(w * .6 / 24, w * .6 / 24); for (const [, d, a, b, r] of q.crtez.matchAll(/ d="([^"]+)"|cx="([^"]+)" cy="([^"]+)" r="([^"]+)"/g)) { const p = new Path2D(d); if (!d) p.arc(+a, +b, +r, 0, 7); x.fill(p); } }
+const kutijaGeo = new THREE.BoxGeometry(2.1, 2.1, 2.1), kutijaMat = Object.fromEntries(Object.entries(MOCI).map(([m, q]) => { const map = platno(128, 128, (x, w) => crtajMoc(x, q, w)); return [m, new THREE.MeshBasicMaterial({ map })]; }));
+const nisanMat = new THREE.SpriteMaterial({ map: platno(128, 128, (x, w) => { for (const [b, l] of [['rgba(0,0,0,.45)', 17], ['#ff2a44', 10]]) { x.strokeStyle = b; x.lineWidth = l; x.beginPath(); x.arc(64, 64, 42, 0, 7); for (const [a, c] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { x.moveTo(64 + a * 28, 64 + c * 28); x.lineTo(64 + a * 58, 64 + c * 58); } x.stroke(); } }), depthTest: false, transparent: true, fog: false });
 const novcicGeo = spoji([valjak(.62, .62, .14, '#ffc928', { rx: PI / 2, n: 18 }), valjak(.44, .44, .17, '#ffe07a', { rx: PI / 2, n: 5 })]);
 const raketaGeo = spoji([valjak(.22, .22, 1.3, '#f4f4f0', { rx: PI / 2 }), kupa(.22, .5, CRVENO, { z: .9, rx: PI / 2 }), kutija(.9, .05, .4, CRVENO, { z: -.5 }), kutija(.05, .9, .4, CRVENO, { z: -.5 })]);
 const grudvaGeo = spoji([kugla(.5, '#ffffff', { n: 2 })]);
@@ -115,7 +119,7 @@ function pokreniTrku(stazaId, tezina, krugova, proba, slobodno) {               
   const sc = new THREE.Scene(), st = napraviStazu(def, P); sc.add(st.g, cest.o, linije); sc.fog = st.magla; if (merac.bezSenki) st.sunce.castShadow = false; const nebo = odrazNeba(def); sc.environment = nebo.texture;
   const vis = T.kola.map(k => { const g = napraviBolid(k.izgled, k.bolid, k === T.igrac), o = new THREE.Mesh(new THREE.SphereGeometry(3, 20, 14), new THREE.MeshBasicMaterial({ color: '#7dffb0', transparent: true, opacity: .25, depthWrite: false })); o.scale.set(.6, .5, 1); o.position.y = .5; o.visible = false; g.add(o); sc.add(g); return { g, o, q: new THREE.Quaternion(), okret: 0, vel: 1, tocak: 0, telo: [0, 0, 0], brzT: [0, 0, 0], fp: 0, hp: k.h, ax: 0, aw: 0, mir: 0 }; });
   const inst = (geo, mat, n) => { const m = new THREE.InstancedMesh(geo, mat, n); m.frustumCulled = false; sc.add(m); return m; };
-  IG = { nebo, proba, def, P, T, sc, st, vis, kutije: inst(poklonGeo, matPredmet, T.kutije.length), novcici: inst(novcicGeo, matZlato, T.novcici.length), rakete: inst(raketaGeo, matPredmet, 8), grudve: inst(grudvaGeo, matPredmet, 24), tragovi: inst(new THREE.PlaneGeometry(.34, 1).rotateX(-PI / 2), new THREE.MeshBasicMaterial({ color: '#08080c', transparent: true, opacity: .3, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }), 700), tragN: 0, mrlje: inst(new THREE.CircleGeometry(1.7, 20).rotateX(-PI / 2), new THREE.MeshStandardMaterial({ color: PRAZNIK ? '#a8e6ff' : '#0c0d10', roughness: .05, metalness: .4, transparent: true, opacity: .85, polygonOffset: true, polygonOffsetFactor: -2 }), 24),
+  IG = { nebo, proba, def, P, T, sc, st, vis, kutije: Object.fromEntries(Object.keys(MOCI).map(m => [m, inst(kutijaGeo, kutijaMat[m], T.kutije.length)])), nisan: [0, 1, 2].map(() => { const s = new THREE.Sprite(nisanMat); s.renderOrder = 6; s.visible = false; sc.add(s); return s; }), dug: 0, novcici: inst(novcicGeo, matZlato, T.novcici.length), rakete: inst(raketaGeo, matPredmet, 8), grudve: inst(grudvaGeo, matPredmet, 24), tragovi: inst(new THREE.PlaneGeometry(.34, 1).rotateX(-PI / 2), new THREE.MeshBasicMaterial({ color: '#08080c', transparent: true, opacity: .3, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }), 700), tragN: 0, mrlje: inst(new THREE.CircleGeometry(1.7, 20).rotateX(-PI / 2), new THREE.MeshStandardMaterial({ color: PRAZNIK ? '#a8e6ff' : '#0c0d10', roughness: .05, metalness: .4, transparent: true, opacity: .85, polygonOffset: true, polygonOffsetFactor: -2 }), 60),
     t: 0, faza: 'uvod', svetala: 0, pali: 3.1, kh: T.igrac.h, nag: 0, uz: 0, trese: 0, kraj: 0, smer: 0, hudT: 0, sp: [0, 0], bezNagiba: false, br: { zid: 0, start: 0 }, gasT: -9, gasPre: false, start: false };
   const pm = new THREE.MeshBasicMaterial({ map: strelice }); IG.pm = pm; for (const c of T.turbo) { const o = okvir(P, c.i, c.d, .06), m = new THREE.Mesh(new THREE.PlaneGeometry(3.8, 5.5).rotateX(-PI / 2).rotateY(PI), pm); m.position.set(o.x, o.y, o.z); okretNaPutu(o, 0, m.quaternion); sc.add(m); }
   for (let i = 0; i < 700; i++) IG.tragovi.setMatrixAt(i, _m.makeScale(0, 0, 0));
@@ -131,11 +135,11 @@ function uspavaj() { budan?.release(); budan = null; }
 function ocistiTrku() {
   uspavaj();
   Zvuk.prekini(); IG.vis.forEach(v => { v.g.remove(v.o); v.o.geometry.dispose(); v.o.material.dispose(); baciBolid(v.g); }); IG.sc.remove(cest.o, linije); baciStazu(IG.st); IG.nebo.dispose();
-  for (const k of ['kutije', 'novcici', 'rakete', 'grudve', 'mrlje', 'tragovi']) IG[k].dispose(); for (const k of ['mrlje', 'tragovi']) { IG[k].geometry.dispose(); IG[k].material.dispose(); } IG.sc.traverse(o => { if (o.material === IG.pm) o.geometry.dispose(); }); IG.pm.dispose(); IG = null;
+  for (const k of ['novcici', 'rakete', 'grudve', 'mrlje', 'tragovi']) IG[k].dispose(); for (const o of Object.values(IG.kutije)) o.dispose(); for (const k of ['mrlje', 'tragovi']) { IG[k].geometry.dispose(); IG[k].material.dispose(); } IG.sc.traverse(o => { if (o.material === IG.pm) o.geometry.dispose(); }); IG.pm.dispose(); IG = null;
 }
 function primeniKomande() { const b = document.body.classList; b.toggle('nagib', naNagib()); b.toggle('autogas', !!S.pod.autoGas); }
 function promeniKameru() { S.pod.kamera = (S.pod.kamera + 1) % 3; sacuvaj(); }
-function postaviPauzu(p) { if (!IG || IG.kraj) return; pauza = p; $('pauza').hidden = !p; if (p) { Zvuk.prekini(); uspavaj(); } else { budi(); Zvuk.trka(IG.T); poslednji = performance.now(); } }
+function postaviPauzu(p) { if (!IG || IG.kraj) return; pauza = p; $('pauza').hidden = !p; if (p) { porukaT = 0; $('poruka').className = ''; Zvuk.prekini(); uspavaj(); } else { budi(); Zvuk.trka(IG.T); poslednji = performance.now(); } }
 document.addEventListener('visibilitychange', () => { if (document.hidden) { if (IG && !pauza) postaviPauzu(true); Zvuk.prekini(); Zvuk.muzika(false); } else if (!IG) Zvuk.muzika(true); });
 
 function obradi(T) {
@@ -144,17 +148,18 @@ function obradi(T) {
     const k = e.k, X = gde(k), moj = k === m, br = IG.br, dodaj = (id, n = 1) => br[id] = (br[id] || 0) + n;
     if (moj && e.v === 'zid') dodaj('zid'); if (moj && e.v === 'turbo') dodaj('ploca'); if (e.v === 'pogodak' && !moj && e.ko === m) dodaj('pogodak');
     if (e.v === 'pretekao') { dodaj('pretekao', e.n); Zvuk.efekat('pretekao'); $('mesto').className = ''; void $('mesto').offsetWidth; $('mesto').className = 'bolje'; }
+    if (e.v === 'grom') for (let j = 0; j < 16; j++) cest.dodaj(X.x + Math.random() * 1.6 - .8, X.y + j * 1.5, X.z + Math.random() * 1.6 - .8, 0, 0, 0, .45, 620, j % 2 ? '#ffffff' : '#c79bff');      // munja se vidi i izdaleka
     if (!moj && !blizu(k) && e.v !== 'kraj') continue;
     if (e.v === 'brzina' && moj) { Zvuk.efekat('menja'); if (!e.gore && k.gas < .5 && k.rpm > 9000) Zvuk.efekat('pucanj'); }
     if (e.v === 'novcic') { Zvuk.efekat('novcic'); cest.prsni(X.x, X.y + 1, X.z, 5, 4, ['#ffd84a']); }
-    if (e.v === 'kutija') { cest.prsni(X.x, X.y + 1, X.z, 16, 8, SIJALICE); if (moj) Zvuk.efekat('kutija'); }
+    if (e.v === 'kutija') { cest.prsni(X.x, X.y + 1, X.z, 16, 8, SIJALICE); if (moj) { Zvuk.efekat('kutija'); poruka(MOCI[e.m].ime + ': ' + MOCI[e.m].opis, 2.6); } }
     if (e.v === 'moc') { Zvuk.efekat({ nitro: 'turbo' }[e.m] || e.m); if (!moj && e.m === 'grom' && k.prog < m.prog) poruka(k.ime + ' baca grom!'); }
     if (e.v === 'turbo' && moj) Zvuk.efekat('turbo');
     if (e.v === 'pogodak') { Zvuk.efekat('pogodak'); cest.prsni(X.x, X.y + .6, X.z, 22, 10, e.jako ? ['#ff9a3a', '#ffd84a', '#777'] : ['#ffffff', '#d8efff']); if (moj) { IG.trese = .6; if (!e.jako) { $('sneg').className = ''; void $('sneg').offsetWidth; $('sneg').className = 'pada'; } poruka(e.ko && e.ko !== m ? 'Pogađa te ' + e.ko.ime + '!' : 'Proklizavanje!'); } else if (e.ko === m) poruka('Pogodak: ' + k.ime); }
     if (e.v === 'grom' && moj) { IG.trese = .4; poruka('Udario te je grom!'); } if (e.v === 'odbijeno') Zvuk.efekat('odbijeno');
     if ((e.v === 'zid' || e.v === 'sudar') && (moj || e.o === m)) { Zvuk.efekat(e.v, e.j); IG.trese = Math.max(IG.trese, Math.min(.5, e.j * .03)); const s = Math.sign(k.d); cest.prsni(X.x - Math.cos(k.ht) * s, X.y + .5, X.z + Math.sin(k.ht) * s, Math.min(14, 3 + e.j), 7, ['#ffd27a', '#fff1c0', '#ff9a3a'], { a: .9 }); }
-    if (e.v === 'skok' && moj) Zvuk.efekat('skok');
-    if (e.v === 'doskok') { cest.prsni(X.x, X.y + .2, X.z, 12, 6, ['#ffd27a', '#cfcfcf', '#ff9a3a']); if (moj) { Zvuk.efekat('doskok', e.j); IG.trese = Math.max(IG.trese, Math.min(.45, e.j * .025)); } }
+    if (e.v === 'skok' && moj) Zvuk.efekat('skok', e.veliki);
+    if (e.v === 'doskok') { cest.prsni(X.x, X.y + .2, X.z, 12, 6, ['#ffd27a', '#cfcfcf', '#ff9a3a']); if (moj) { Zvuk.efekat('doskok', e.j); IG.trese = Math.max(IG.trese, Math.min(.45, e.j * .025)); if (e.m) poruka('Skok od ' + e.m + ' metara!', 2.2); } }
     if (e.v === 'krug' && moj && !k.kraj) { Zvuk.efekat('krug'); const r = S.rekordi[T.staza.id], q = r ? e.t - r : 0; if (T.slobodno && !(q >= 0 && r)) { S.rekordi[T.staza.id] = e.t; sacuvaj(); } poruka((k.krug === T.krugova - 1 ? 'Poslednji krug! ' : 'Krug ' + (k.krug + 1) + (T.slobodno ? '. ' : ' od ' + T.krugova + '. ')) + vreme(e.t) + (r ? ` (${q < 0 ? '-' : '+'}${Math.abs(q).toFixed(2)})` : ''), 2.6); }
     if (e.v === 'kraj' && moj) zavrsi(T);
   }
@@ -167,6 +172,7 @@ function zavrsi(T) {
   S.novac += n.plasman + n.novcici + n.prva; n.izazovi = obradiIzazove(S, br); sacuvaj(); IG.nagrada = n; IG.kraj = 3.2; IG.mestoCilj = m.mesto; Zvuk.efekat('kraj'); poruka(m.mesto === 1 ? imeVozaca() ? imeVozaca() + ' pobeđuje!' : 'Pobeda!' : m.mesto + '. mesto', 3);
 }
 let porukaT = 0; function poruka(t, tr = 1.8) { if (!t) return; $('poruka').textContent = t; $('poruka').className = 'vidi'; porukaT = tr; }
+$('mociPomoc').innerHTML = Object.values(MOCI).map(q => `<li><svg viewBox="0 0 24 24" style="background:${q.boja}">${q.crtez}</svg><span><b>${q.ime}</b> ${q.opis}</span></li>`).join('');
 
 function crtajTrku(dt) {
   const { T, vis, P, st } = IG, m = T.igrac; IG.t += dt;
@@ -190,16 +196,16 @@ function crtajTrku(dt) {
     okretNaPutu(o, k.h - k.ht, _q); if (v.mir > 0) v.q.slerp(_q, Math.min(1, dt * 9)); else v.q.copy(_q); v.g.quaternion.copy(v.q); if (v.okret) v.g.quaternion.multiply(_q2.setFromAxisAngle(GORE, v.okret));
     // telo na oprugama: pri kočenju nos tone, u krivini se naginje ka spolja, posle skoka propadne
     v.ax += ((k.f - v.fp) / dt - v.ax) * Math.min(1, dt * 12); v.aw += (ugao(k.h - v.hp) / dt * k.f - v.aw) * Math.min(1, dt * 12); v.fp = k.f; v.hp = k.h; for (const e of T.udari) if (e.k === k) v.brzT[2] -= Math.min(2.2, e.j * .13);
-    [stegni(-v.ax * .0011, -.03, .05), stegni(v.aw * .0013 + k.l * .01, -.07, .07), (k.van && k.f > 8 ? (Math.random() - .5) * .16 : 0) + (k.leti > .3 ? .07 : 0)].forEach((c, j) => { v.brzT[j] += ((c - v.telo[j]) * 150 - v.brzT[j] * 13) * dt; v.telo[j] += v.brzT[j] * dt; });
-    u.kos.rotation.x = v.telo[0]; u.kos.rotation.z = v.telo[1]; u.kos.position.y = u.dy + stegni(v.telo[2], -.12, .12); u.dno.position.y = .03 - k.leti; v.vel += ((k.mali > 0 ? .55 : 1) - v.vel) * dt * 8; v.g.scale.setScalar(v.vel); v.tocak += k.f * dt / .37;
+    [stegni(-v.ax * .0011, -.03, .05), stegni(v.aw * .0013 + k.l * .01, -.07, .07), (k.van && k.f > 8 ? (Math.random() - .5) * .16 : 0) + (k.zrak ? .07 : 0)].forEach((c, j) => { v.brzT[j] += ((c - v.telo[j]) * 150 - v.brzT[j] * 13) * dt; v.telo[j] += v.brzT[j] * dt; });
+    u.kos.rotation.x = v.telo[0]; u.kos.rotation.z = v.telo[1]; u.kos.position.y = u.dy + stegni(v.telo[2], -.12, .12); u.dno.position.y = .03 - k.leti; u.dno.visible = !P.vazduh[k.i]; v.vel += ((k.mali > 0 ? .55 : 1) - v.vel) * dt * 8; v.g.scale.setScalar(v.vel); v.tocak += k.f * dt / .37;
     u.tockovi.forEach(t => { t.v.rotation.x = v.tocak; if (t.prednji) t.nosac.rotation.y = -k.st * .32; }); u.svetlo.material.color.set(k.koc || IG.faza === 'uvod' && Math.sin(IG.t * 9) > 0 ? '#ff2020' : '#4a0a0a');
     v.o.visible = k.stit > 0 || k.zvezda > 0; if (v.o.visible) v.o.material.color.setHSL(k.zvezda > 0 ? IG.t * 1.5 % 1 : .4, 1, .65);
     const X = v.g.position, d = X.distanceToSquared(kam.position); if (d > 9000) return; const mesto = (x, y, z) => _p.set(x, y, z).applyQuaternion(v.q).add(X), [bx, by, bz] = _z.set(0, 0, k.f).applyQuaternion(v.q).toArray(), nit = k.nitro > 0 || k.turboRadi;
     if (nit && Math.random() < dt * 90) for (const p of u.plamen) { const { x, y, z } = mesto(...p); cest.dodaj(x, y, z, bx * .75, by * .75 + .4, bz * .75, .22, 330, k.izgled.trag, { rast: -900 }); cest.dodaj(x, y, z, bx * .8, by * .8 + .2, bz * .8, .12, 170, '#ffffff'); }
     if (k.zvezda > 0 && Math.random() < dt * 40) cest.prsni(X.x, X.y + .8, X.z, 1, 3, SIJALICE);
-    if ((k.van && k.f > 12 || k.vrti > 0 || Math.abs(k.l) > 4.6) && k.leti < .3 && Math.random() < dt * 60) for (const q of [-.8, .8]) { const { x, y, z } = mesto(q, .2, -1.7); cest.dodaj(x, y, z, bx * .3 + Math.random() * 2 - 1, by * .3 + 1.6 + Math.random() * 2, bz * .3 + Math.random() * 2 - 1, .6, 380, k.van ? IG.def.rub : '#d8d8d8', { rast: 900, a: .26 }); }
+    if ((k.van && k.f > 12 || k.vrti > 0 || Math.abs(k.l) > 4.6) && !k.zrak && Math.random() < dt * 60) for (const q of [-.8, .8]) { const { x, y, z } = mesto(q, .2, -1.7); cest.dodaj(x, y, z, bx * .3 + Math.random() * 2 - 1, by * .3 + 1.6 + Math.random() * 2, bz * .3 + Math.random() * 2 - 1, .6, 380, k.van ? IG.def.rub : '#d8d8d8', { rast: 900, a: .26 }); }
     // tragovi guma pri klizanju, jakom kočenju i polasku
-    const guma = !k.van && k.leti < .1 && (k.vrti > 0 || Math.abs(k.l) > 5 || k.koc && k.f > 34 || k.gas && k.f < 13 && k.f > 1);
+    const guma = !k.van && !k.zrak && (k.vrti > 0 || Math.abs(k.l) > 5 || k.koc && k.f > 34 || k.gas && k.f < 13 && k.f > 1);
     if (!guma) v.trag = null; else {
       const a = mesto(0, .045, -1.6).clone(), b = v.trag, r = b ? a.distanceTo(b) : 0;
       if (b && r > 1.8 && r < 7) { _z.subVectors(a, b).normalize(); _x.set(0, 1, 0).applyQuaternion(v.q).cross(_z).normalize(); _y.crossVectors(_z, _x); _q.setFromRotationMatrix(_m.makeBasis(_x, _y, _z)); for (const q of [-.8, .8]) IG.tragovi.setMatrixAt(IG.tragN++ % 700, _m.compose(_p.addVectors(a, b).multiplyScalar(.5).addScaledVector(_x, q), _q, _s.set(1, 1, r))); IG.tragovi.instanceMatrix.needsUpdate = true; }
@@ -207,22 +213,24 @@ function crtajTrku(dt) {
     }
   });
   const nema = _m.clone().makeScale(0, 0, 0), stavi = (o, i, f, ry, s) => { okretNaPutu(f, ry, _q); o.setMatrixAt(i, _m.compose(_p.set(f.x, f.y, f.z), _q, _s.setScalar(s))); };
-  T.kutije.forEach((c, i) => { stavi(IG.kutije, i, okvir(P, c.i, c.d, 1.15 + Math.sin(IG.t * 2.5 + i) * .15), IG.t * 1.4 + i, c.van > 0 ? stegni(1 - c.van * 4, 0, 1) : 1); });
+  T.kutije.forEach((c, i) => { const f = okvir(P, c.i, c.d, 1.45 + Math.sin(IG.t * 2.5 + i) * .15); for (const m in IG.kutije) if (m === c.m && c.van <= 0) stavi(IG.kutije[m], i, f, IG.t * 1.1 + i, 1); else IG.kutije[m].setMatrixAt(i, nema); });
+  { const n = m.kraj ? 0 : MOCI[m.moc]?.meta || 0, c = n ? mete(T, m, n) : []; IG.nisan.forEach((s, i) => { if (!(s.visible = !!c[i])) return; const p = gde(c[i]); s.position.set(p.x, p.y + .7, p.z); s.scale.setScalar(Math.max(3.4, p.distanceTo(kam.position) * .07) * (1 + .1 * Math.sin(IG.t * 9))); }); }      // nišan pokazuje koga će moć pogoditi
   T.novcici.forEach((c, i) => { stavi(IG.novcici, i, okvir(P, c.i, c.d, .95), IG.t * 3 + i * .4, c.van > 0 ? 0 : 1); });
-  for (const [o, l] of [[IG.rakete, T.hici.filter(h => h.tip === 'raketa')], [IG.grudve, T.hici.filter(h => h.tip === 'grudva')]]) for (let i = 0; i < o.count; i++) { const q = l[i]; if (!q) { o.setMatrixAt(i, nema); continue; } const f = okvir(P, q.p, q.d, .8); stavi(o, i, f, 0, 1.2); if (Math.random() < dt * 60) cest.dodaj(f.x - f.t[0], f.y - f.t[1], f.z - f.t[2], 0, .5, 0, .45, 260, q.tip === 'raketa' ? '#ff9a3a' : '#ffffff', { rast: 300, a: .7 }); }
-  for (let i = 0; i < 24; i++) { const q = T.mrlje[i]; if (!q) { IG.mrlje.setMatrixAt(i, nema); continue; } stavi(IG.mrlje, i, okvir(P, q.p, q.d, .07), 0, 1); }
-  for (const k of ['kutije', 'novcici', 'rakete', 'grudve', 'mrlje']) IG[k].instanceMatrix.needsUpdate = true;
+  for (const [o, l] of [[IG.rakete, T.hici.filter(h => h.tip === 'raketa')], [IG.grudve, T.hici.filter(h => h.tip === 'grudva')]]) for (let i = 0; i < o.count; i++) { const q = l[i]; if (!q) { o.setMatrixAt(i, nema); continue; } const f = okvir(P, q.p, q.d, .9); stavi(o, i, f, q.s < 0 ? PI : 0, 1.8); if (Math.random() < dt * 60) cest.dodaj(f.x - f.t[0], f.y - f.t[1], f.z - f.t[2], 0, .5, 0, .45, 260, q.tip === 'raketa' ? '#ff9a3a' : '#ffffff', { rast: 300, a: .7 }); }
+  for (let i = 0; i < 60; i++) { const q = T.mrlje[i]; if (!q) { IG.mrlje.setMatrixAt(i, nema); continue; } stavi(IG.mrlje, i, okvir(P, q.p, q.d, .07), 0, 1); }
+  for (const o of [...Object.values(IG.kutije), IG.novcici, IG.rakete, IG.grudve, IG.mrlje]) o.instanceMatrix.needsUpdate = true;
   strelice.offset.y = IG.t * -1.5 % 1;
   // kamera
   const uspravno = kam.aspect < 1, rez = m.kraj ? 3 : S.pod.kamera; IG.kh += ugao(m.h - IG.kh) * Math.min(1, dt * (rez === 2 ? 22 : 9)); IG.trese = Math.max(0, IG.trese - dt);
   const vi = vis[T.kola.indexOf(m)], X = vi.g.position; IG.nag += (m.nagib - IG.nag) * Math.min(1, dt * 7);
-  const tr = IG.trese * .5, sl = () => (Math.random() - .5) * tr; let dal = [6.6, 9.5, -.1, 0][rez] + (uspravno ? 1.6 : 0) + m.f * .012, vis2 = [2.5, 3.9, 0, 0][rez] + (uspravno ? .7 : 0);
+  const tr = IG.trese * .5, sl = () => (Math.random() - .5) * tr; IG.dug += ((P.vazduh[m.i] ? 1 : 0) - IG.dug) * Math.min(1, dt * 2.5); if (st.pad) st.pad.visible = P.el[m.i]?.vrsta !== 'tunel';      // u velikom skoku kamera se odmakne, a u tunelu ne pada sneg
+  let dal = [6.6, 9.5, -.1, 0][rez] + (uspravno ? 1.6 : 0) + m.f * .012 + (rez < 2 ? IG.dug * 4.5 : 0), vis2 = [2.5, 3.9, 0, 0][rez] + (uspravno ? .7 : 0) + (rez < 2 ? IG.dug * 1.6 : 0);
   if (IG.faza === 'uvod' && IG.t < 2.8) { const q = 1 - (1 - Math.min(1, IG.t / 2.8)) ** 3, a = m.h + 2.4 * (1 - q); const r = dal + 3 * (1 - q); kam.position.set(X.x - Math.sin(a) * r, X.y + vis2 - 1.3 * (1 - q), X.z - Math.cos(a) * r); kam.lookAt(X.x + Math.sin(m.h) * 4 * q, X.y + .9, X.z + Math.cos(m.h) * 4 * q); }
   else if (rez === 3) { const a = m.h + 2.7 + IG.t * .25; kam.position.set(X.x - Math.sin(a) * 7.5, X.y + 1.9, X.z - Math.cos(a) * 7.5); kam.lookAt(X.x, X.y + .7, X.z); }
   else if (rez === 2) { kam.up.set(0, 1, 0).applyQuaternion(vi.q); kam.position.set(sl(), 1.62 + sl(), -.75).applyQuaternion(vi.q).add(X); kam.lookAt(_p.set(0, .55, 14).applyQuaternion(vi.q).add(X)); kam.up.copy(GORE); }
   else {
     const s = Math.sin(IG.kh), c = Math.cos(IG.kh), g = IG.nag * dal, el = P.el[m.i], ky = X.y - m.leti * .4; kam.position.set(X.x - s * dal, ky + vis2 - g, X.z - c * dal); _z.set(X.x + s * 5, ky + .95 + IG.nag * 5, X.z + c * 5);
-    IG.uz = stegni(IG.uz + (el && el.vrsta !== 'skok' ? dt : -dt) * 2.5, 0, 1);
+    IG.uz = stegni(IG.uz + (el && ['petlja', 'spirala', 'nagib'].includes(el.vrsta) ? dt : -dt) * 2.5, 0, 1);
     if (IG.uz) { const w = IG.uz * IG.uz * (3 - 2 * IG.uz), o = okvir(P, m.prog - dal / KORAK / P.rast[m.i], m.d * .85, vis2), q = okvirBolida(P, m); kam.position.lerp(_p.set(o.x, o.y, o.z), w); _z.lerp(_p.set(q.x + q.t[0] * 5 + q.u[0] * .95, q.y + q.t[1] * 5 + q.u[1] * .95, q.z + q.t[2] * 5 + q.u[2] * .95), w); kam.up.lerp(_p.set(o.u[0] + q.u[0] * 2, o.u[1] + q.u[1] * 2, o.u[2] + q.u[2] * 2).normalize(), w).normalize(); }      // u petlji kamera vozi po putu iza bolida
     kam.position.x += sl(); kam.position.y += sl(); kam.position.z += sl(); kam.lookAt(_z); kam.up.copy(GORE); kam.rotateZ(-m.st * .025);
   }
@@ -245,8 +253,10 @@ function hud(sve) {
   if (!sve && IG.t - IG.hudT < .1) return; IG.hudT = IG.t;
   $('mesto').textContent = m.mesto; $('krug').textContent = `Krug ${Math.min(T.krugova, Math.max(1, m.krug + 1))}` + (T.slobodno ? '' : '/' + T.krugova); $('vreme').textContent = T.krece ? vreme(m.kraj || T.t - (T.slobodno ? m.krugT : 0)) : '0:00.00'; $('najbolji').textContent = T.slobodno && S.rekordi[T.staza.id] ? 'Najbolji ' + vreme(S.rekordi[T.staza.id]) : ''; $('skupljeno').textContent = m.novcici; $('turbo').classList.toggle('prazan', m.baterija < .05);
   $('koc').classList.toggle('savet', T.krece && S.pod.pomoc && !m.kraj && !m.koc && m.f > dozvoljenaBrzina(IG.P, m) + 3);
-  const raketa = T.hici.some(h => h.cilj === m), z = m.kraj ? '' : raketa ? 'Raketa iza tebe!' : m.zavetrina && m.baterija < .95 ? 'Zavetrina puni turbo' : ''; if ($('znak').textContent !== z) { $('znak').textContent = z; $('znak').className = raketa ? 'opasno' : ''; }
-  if (IG.moc !== m.moc) { IG.moc = m.moc; const q = MOCI[m.moc]; $('moc').classList.toggle('ima', !!q); $('mocSlika').innerHTML = q ? q.crtez : ''; $('mocIme').textContent = q ? q.ime : 'Moć'; $('moc').style.setProperty('--b', q ? q.boja : ''); $('moc').setAttribute('aria-label', q ? 'Iskoristi: ' + q.ime : 'Nemaš moć'); }
+  const raketa = T.hici.some(h => h.cilj === m && h.tip === 'raketa'), z = m.kraj ? '' : raketa ? 'Raketa te gađa!' : m.zavetrina && m.baterija < .95 ? 'Zavetrina puni turbo' : ''; if ($('znak').textContent !== z) { $('znak').textContent = z; $('znak').className = raketa ? 'opasno' : ''; }
+  const radi = m.moc ? '' : ['zvezda', 'stit'].find(t => m[t] > .1) || '', mp = m.moc || radi, q = MOCI[mp];      // kad nema nove moći, dugme pokazuje koliko još traje stara
+  if (IG.moc !== mp + radi) { IG.moc = mp + radi; $('moc').classList.toggle('ima', !!m.moc); $('moc').classList.toggle('radi', !!radi); $('mocSlika').innerHTML = q ? q.crtez : ''; $('mocIme').textContent = q ? q.ime : 'Moć'; $('moc').style.setProperty('--b', q ? q.boja : ''); $('moc').setAttribute('aria-label', m.moc ? 'Iskoristi: ' + q.ime + ', ' + q.opis : radi ? q.ime + ' radi' : 'Nemaš moć'); }
+  $('mocTraje').style.transform = `scaleX(${radi ? (m[radi] / q.traje).toFixed(3) : 0})`;
   const { x, f, put, n } = mapaCrtez; x.clearRect(0, 0, n, n); x.lineJoin = 'round'; x.lineWidth = 13; x.strokeStyle = 'rgba(0,0,0,.45)'; x.stroke(put); x.lineWidth = 7; x.strokeStyle = '#fff'; x.stroke(put);
   for (const k of [...T.kola].sort((a, b) => (a === m) - (b === m))) { const [a, b] = f(k.x, k.z); x.beginPath(); x.arc(a, b, k === m ? 11 : 7, 0, 7); x.fillStyle = k === m ? '#e3172f' : '#1d2430'; x.fill(); x.lineWidth = 2.5; x.strokeStyle = '#fff'; x.stroke(); }
 }

@@ -58,29 +58,39 @@ function uzorkuj(def) {
   return S;
 }
 
-// ---------- petlje, spirale, skokovi i nagnute krivine ----------
+// ---------- petlje, spirale, skokovi, talasi, mostovi, tuneli i nagnute krivine ----------
 // Vožnja se računa na ravnoj stazi (napred i u stranu), a element je način na koji se taj deo puta savija u prostoru.
-const meko = t => { t = stegni(t, 0, 1); return t * t * (3 - 2 * t); }, PETLJA_R = 15;
-// Za deo elementa t od 0 do 1: X je mesto na ravnoj stazi (m), b u stranu, c uvis, a um i ur su delovi pravca nagore (duž puta i u stranu).
+const meko = t => { t = stegni(t, 0, 1); return t * t * (3 - 2 * t); }, mekse = t => { t = stegni(t, 0, 1); return t * t * t * (t * (6 * t - 15) + 10); }, PETLJA_R = 15, RAMPA = 60;
+const prelaz = (t, duz, m) => { m = Math.min(m, duz * .46); return mekse(t * duz / m) * mekse((1 - t) * duz / m); };      // postepen ulaz i izlaz, najviše m metara
+// Za deo elementa t od 0 do 1: X je mesto na ravnoj stazi (m), b u stranu, c uvis, a um i ur su delovi pravca nagore (duž puta i u stranu). e.p je mera iz spiska: ugao, visina ili broj krugova.
+// vuca: najmanja brzina (m/s) na elementu, da niko ne ostane na vrhu petlje ili usred skoka.
 const ELEMENTI = {
-  petlja: { pola: 5.8, zid: 6.9, putanja(t, duz) {                  // ulaz i izlaz su razmaknuti u stranu, da se put ne seče
-    const A = duz / 2, o = 2 * Math.PI * PETLJA_R, s = t * (duz + o), D = 17; if (s < A) return { X: s, b: -D / 2 * meko(s / A), c: 0, um: 0, ur: 0, uy: 1 };
+  petlja: { pola: 5.8, zid: 6.9, vuca: 24, putanja(t, duz, { p: n }) {      // ulaz i izlaz su razmaknuti u stranu, da se put ne seče
+    const A = duz / 2, o = 2 * Math.PI * PETLJA_R * n, s = t * (duz + o), D = 17 * n; if (s < A) return { X: s, b: -D / 2 * meko(s / A), c: 0, um: 0, ur: 0, uy: 1 };
     if (s > A + o) return { X: s - o, b: D / 2 * (1 - meko((s - o - A) / A)), c: 0, um: 0, ur: 0, uy: 1 };
-    const q = (s - A) / PETLJA_R; return { X: A + PETLJA_R * Math.sin(q), b: D * (q / 2 / Math.PI - .5), c: PETLJA_R * (1 - Math.cos(q)), um: -Math.sin(q), ur: 0, uy: Math.cos(q) }; } },
-  spirala: { pola: 5.8, zid: 6.9, putanja(t, duz) {                 // pun krug oko ose koja ide pravo; podignuta je da ivica ne uđe u zemlju
-    const q = 2 * Math.PI * t - Math.sin(2 * Math.PI * t), r = 8; return { X: t * duz, b: r * Math.sin(q), c: r * (1 - Math.cos(q)) + 3.4 * meko(t / .22) * meko((1 - t) / .22), um: 0, ur: -Math.sin(q), uy: Math.cos(q) }; } },
-  skok: { pola: POLA, zid: ZID, putanja(t, duz) { const X = t * duz, L = 28, H = 3.4; return { X, b: 0, c: X < L ? H * (X / L) ** 1.6 : H * (1 - meko((X - L) / 7)), um: 0, ur: 0, uy: 1 }; } },
-  nagib: { pola: 8, zid: 9.2, putanja(t, duz, e) { const q = e.ugao * Math.PI / 180 * meko(t * duz / 36) * meko((1 - t) * duz / 36); return { X: t * duz, b: 0, c: Math.sin(Math.abs(q)) * 9.2, um: 0, ur: Math.sin(q), uy: Math.cos(q) }; } },
+    const q = (s - A) / PETLJA_R; return { X: A + PETLJA_R * Math.sin(q), b: D * (q / 2 / Math.PI / n - .5), c: PETLJA_R * (1 - Math.cos(q)), um: -Math.sin(q), ur: 0, uy: Math.cos(q) }; } },
+  spirala: { pola: 5.8, zid: 6.9, vuca: 24, putanja(t, duz, { p }) {        // p krugova oko ose koja ide pravo, negativno na drugu stranu; podignuta je da ivica ne uđe u zemlju
+    const n = Math.abs(p), q = Math.sign(p) * (2 * Math.PI * n * t - Math.sin(2 * Math.PI * t)), r = 8; return { X: t * duz, b: r * Math.sin(q), c: r * (1 - Math.cos(q)) + 3.4 * meko(t * n / .22) * meko((1 - t) * n / .22), um: 0, ur: -Math.sin(q), uy: Math.cos(q) }; } },
+  // Let ide po luku koji je isti za svaku brzinu, pa niko ne može da padne u provaliju. Između rampi put nije nacrtan.
+  skok: { pola: 8, zid: 9.2, vuca: 42, putanja(t, duz, { p: H }) {
+    const X = t * duz, L = duz - 2 * RAMPA, s = 2 * H / RAMPA, x = Math.min(X, duz - X); return { X, b: 0, c: x < RAMPA ? H * (x / RAMPA) ** 2 : H + s * (X - RAMPA) * (1 - (X - RAMPA) / L), um: 0, ur: 0, uy: 1 }; } },
+  nagib: { pola: 9, zid: 11, putanja(t, duz, { p }) { const q = p * Math.PI / 180 * prelaz(t, duz, 150); return { X: t * duz, b: 0, c: Math.sin(Math.abs(q)) * 11, um: 0, ur: Math.sin(q), uy: Math.cos(q) }; } },
+  talasi: { pola: 9, zid: 11, putanja(t, duz, { p: H }) { const n = Math.round(duz / 66); return { X: t * duz, b: 0, c: H * (1 - Math.cos(2 * Math.PI * n * t)) / 2, um: 0, ur: 0, uy: 1 }; } },
+  most: { pola: 8, zid: 9.2, putanja(t, duz, { p: H }) { return { X: t * duz, b: 0, c: H * prelaz(t, duz, 100), um: 0, ur: 0, uy: 1 }; } },
+  tunel: { pola: 8.4, zid: 9.8, putanja(t, duz) { return { X: t * duz, b: 0, c: 0, um: 0, ur: 0, uy: 1 }; } },
 };
 const norma = v => { const d = Math.hypot(...v) || 1; return v.map(q => q / d); }, puta = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 
 function elementi(S, def) {
   const N = S.N, sam = v => new Array(N).fill(v), DEO = 4;
-  Object.assign(S, { pola: sam(POLA), zid: sam(ZID), rast: sam(1), hvat: sam(1), vuca: sam(0), skok: sam(0), el: sam(null), st: [], prva: [], elementi: [] });
-  for (const [vrsta, od, kraj, ugao = 0] of def.elementi || []) {
-    const e = { ...ELEMENTI[vrsta], vrsta, od, do: kraj, ugao }; S.elementi.push(e);
-    for (let i = od; i < kraj; i++) { S.el[i] = e; if (vrsta === 'petlja' || vrsta === 'spirala') S.vuca[i] = 1; if (vrsta === 'skok') S.skok[i] = 1; if (vrsta === 'nagib') S.hvat[i] = 1 + .8 * Math.sin(Math.abs(ugao) * Math.PI / 180) * meko((i - od) / 9) * meko((kraj - i) / 9); }
-    for (let i = od - 5; i < kraj + 5; i++) { const q = meko(Math.min(i - od + 5, kraj + 5 - i) / 7), j = mod(i, N); S.pola[j] = Math.min(S.pola[j], POLA + (e.pola - POLA) * q); S.zid[j] = Math.min(S.zid[j], ZID + (e.zid - ZID) * q); }
+  Object.assign(S, { pola: sam(POLA), zid: sam(ZID), rast: sam(1), hvat: sam(1), vuca: sam(0), skok: sam(0), vazduh: sam(0), jama: sam(0), el: sam(null), st: [], prva: [], elementi: [] });
+  for (const [vrsta, od, kraj, p = 1] of def.elementi || []) {
+    const e = { ...ELEMENTI[vrsta], vrsta, od, do: kraj, p }, n = kraj - od, L = 14; S.elementi.push(e);
+    for (let i = od; i < kraj; i++) {
+      S.el[i] = e; S.vuca[i] = e.vuca || 0; if (vrsta === 'talasi') S.skok[i] = 1; if (vrsta === 'nagib') S.hvat[i] = 1 + .8 * Math.abs(e.putanja((i - od) / n, n * KORAK, e).ur);
+      if (vrsta === 'skok') { S.vazduh[i] = +(i >= od + RAMPA / KORAK && i < kraj - RAMPA / KORAK); if (S.vazduh[i] && !def.lava) S.jama[i] = 1; } if (vrsta === 'most' && def.voda) S.jama[i] = meko((i - od - 8) / 10) * meko((kraj - 8 - i) / 10);
+    }
+    for (let i = od - L; i < kraj + L; i++) { const q = mekse(Math.min(i - od + L, kraj + L - i) / (L + 4)), j = mod(i, N); S.pola[j] = Math.min(S.pola[j], POLA + (e.pola - POLA) * q); S.zid[j] = Math.min(S.zid[j], ZID + (e.zid - ZID) * q); }
   }
   // Stanice: tačke puta u prostoru sa pravcem napred (t) i nagore (u); na elementima su četiri puta gušće.
   const ravno = p => { const i = mod(Math.floor(p), N), j = (i + 1) % N, q = p - Math.floor(p), h = S.h[i] + ugao(S.h[j] - S.h[i]) * q; return [S.x[i] + (S.x[j] - S.x[i]) * q, S.y[i] + (S.y[j] - S.y[i]) * q, S.z[i] + (S.z[j] - S.z[i]) * q, h]; };
@@ -94,7 +104,7 @@ function elementi(S, def) {
   }
   const M = S.st.length, izmedju = (a, i) => { const j = Math.floor(i); return a[j % N] + (a[(j + 1) % N] - a[j % N]) * (i - j); };
   S.st.forEach((s, j) => { const a = S.st[mod(j - 1, M)], b = S.st[(j + 1) % M]; s.t = norma([b.x - a.x, b.y - a.y, b.z - a.z]); s.d = norma(puta(s.t, s.u)); s.u = puta(s.d, s.t); });
-  let duz = 0; S.st.forEach((s, j) => { const b = S.st[(j + 1) % M]; Object.assign(s, { duz, o: ravno(s.i), pola: izmedju(S.pola, s.i), zid: izmedju(S.zid, s.i) }); duz += Math.hypot(b.x - s.x, b.y - s.y, b.z - s.z); }); S.ukupno = duz;
+  let duz = 0; S.st.forEach((s, j) => { const b = S.st[(j + 1) % M]; Object.assign(s, { duz, o: ravno(s.i), rupa: S.vazduh[Math.floor(s.i)], bezTla: S.jama[Math.floor(s.i)] > 0, pola: izmedju(S.pola, s.i), zid: izmedju(S.zid, s.i) }); duz += Math.hypot(b.x - s.x, b.y - s.y, b.z - s.z); }); S.ukupno = duz;
   for (let i = 0; i < N; i++) if (S.vuca[i]) { let d = 0; for (let j = S.prva[i]; j < S.prva[i] + DEO; j++) { const a = S.st[j], b = S.st[(j + 1) % M]; d += Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z); } S.rast[i] = d / KORAK; }
 }
 

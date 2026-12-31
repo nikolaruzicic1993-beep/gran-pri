@@ -23,12 +23,12 @@
   <button id="koc" aria-label="Kočnica"><span>Kočnica</span></button>
   <button id="gas" aria-label="Gas"><span>Gas</span></button>
   <button id="turbo" aria-label="Turbo"><i id="baterija"></i><span>Turbo</span></button>
-  <button id="moc" aria-label="Nemaš moć"><svg viewBox="0 0 24 24" id="mocSlika"></svg><span id="mocIme">Moć</span></button>
+  <button id="moc" aria-label="Nemaš moć"><i id="mocTraje"></i><svg viewBox="0 0 24 24" id="mocSlika"></svg><span id="mocIme">Moć</span></button>
   <div id="volan" aria-label="Volan"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg><i id="rucica"></i><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></div>
 </div>
 <div id="semafor" hidden><i></i><i></i><i></i><i></i><i></i></div>
 <div id="poruka" role="status"></div><div id="sneg"></div>
-<div id="pauza" class="preko" hidden><div class="list mali"><h2>Pauza</h2><button class="veliko" data-a="nastavi">Nastavi</button><button data-a="ispocetka">Ispočetka</button><button id="napusti" data-a="uMeni">Napusti trku</button></div></div>
+<div id="pauza" class="preko" hidden><div class="list"><h2>Pauza</h2><div class="komande"><button class="veliko" data-a="nastavi">Nastavi</button><button data-a="ispocetka">Ispočetka</button><button id="napusti" data-a="uMeni">Napusti trku</button></div><ul id="mociPomoc" aria-label="Šta rade moći"></ul></div></div>
 <div id="rezultat" class="preko" hidden></div>
 
 <script src="three.min.js" onerror="document.querySelector('#ucitava b').textContent='Nema interneta. Pokušaj ponovo.'"></script>
