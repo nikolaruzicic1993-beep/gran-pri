@@ -278,6 +278,32 @@ const ELEMENTI = {
       return { X: t * duz, b: 0, c: 0, um: 0, ur: 0, uy: 1, kor: prelaz(t, duz, 60) / 13 };
     },
   }, // put savijen kao polucev, pa se vozi i uz zidove
+  racva: {
+    pola: 14.2,
+    zid: ZID,
+    putanja(t, duz) {
+      return { X: t * duz, b: 0, c: 0, um: 0, ur: 0, uy: 1 };
+    },
+  }, // dva puta sa ostrvom između; p je visina podignutog puta, desnog ako je pozitivna, a levog ako je negativna
+};
+
+// Račva: vožnja je i dalje na jednoj ravnoj stazi, sa ostrvom oko d = 0. Kad ostrvo dobije punu širinu, polovine se u
+// prostoru razmaknu za još RAZMAK metara na svaku stranu, pa okvir bira polovinu po znaku d.
+const RAZMAK = 15;
+const VRH = 12; // na koliko uzoraka se ostrvo širi od vrha
+const OSTRVO = 2.4; // koliko blizu sredine sme bolid
+const TRAKA = 8.4; // sredina jednog puta
+
+const razdvoji = (e, i) => {
+  const r = Math.min(30, (e.do - e.od - 2 * VRH) * 0.45);
+  return mekse((i - e.od - VRH) / r) * mekse((e.do - VRH - i) / r);
+};
+
+// najbliže mesto na putu, m metara od ivice, bez prelaska na drugu stranu ostrva
+const uTraku = (S, i, d, m) => {
+  const s = d < 0 ? -1 : 1;
+  const u = S.ostrvo[i];
+  return s * stegni(Math.abs(d), u ? u + m : 0, S.pola[i] - m);
 };
 
 const norma = v => {
@@ -303,6 +329,9 @@ function elementi(S, def) {
     vazduh: sam(0),
     kor: sam(0),
     jama: sam(0),
+    ostrvo: sam(0),
+    raz: sam(0),
+    grana: sam(0),
     el: sam(null),
     st: [],
     prva: [],
@@ -319,6 +348,10 @@ function elementi(S, def) {
       S.el[i] = e;
       S.vuca[i] = e.vuca || 0;
       if (vrsta === 'talasi' || vrsta === 'strmina') S.skok[i] = 1;
+      if (vrsta === 'racva') {
+        S.ostrvo[i] = OSTRVO * meko(Math.min(i - od, kraj - i) / VRH);
+        S.raz[i] = RAZMAK * razdvoji(e, i);
+      }
       if (vrsta === 'korito') S.hvat[i] *= 1 + 6.5 * e.putanja((i - od) / n, n * KORAK, e).kor;
       if (vrsta === 'nagib') S.hvat[i] *= 1 + 0.8 * Math.abs(e.putanja((i - od) / n, n * KORAK, e).ur);
       if (vrsta === 'skok') {
@@ -327,6 +360,10 @@ function elementi(S, def) {
       }
       if (vrsta === 'most' && def.voda) S.jama[i] = meko((i - od - 8) / 10) * meko((kraj - 8 - i) / 10);
     }
+
+    // koliko protivnik cilja sredinu svog puta; počinje 110 m ranije
+    if (vrsta === 'racva')
+      for (let i = od - 28; i < kraj + 12; i++) S.grana[i] = meko(Math.min(i - od + 28, kraj + 12 - i) / 24);
 
     for (let i = od - L; i < kraj + L; i++) {
       const q = mekse(Math.min(i - od + L, kraj + L - i) / (L + 4));
@@ -404,6 +441,32 @@ function elementi(S, def) {
 
   S.ukupno = duz;
 
+  for (const e of S.elementi)
+    if (e.vrsta === 'racva') {
+      const a = S.prva[e.od];
+      const b = S.prva[e.do];
+
+      for (const s of [-1, 1]) {
+        const mesta = S.st.slice(a, b).map(q => {
+          const w = razdvoji(e, q.i);
+          const D = s * RAZMAK * w;
+          const c = e.p * s > 0 ? Math.abs(e.p) * w : 0;
+          const [x, y, z, h] = q.o;
+          const o = [x + q.d[0] * D, y, z + q.d[2] * D, h];
+          return { ...q, x: q.x + q.d[0] * D, y: q.y + c, z: q.z + q.d[2] * D, o };
+        });
+
+        mesta.forEach((q, j) => {
+          const l = mesta[j - 1] || S.st[a - 1];
+          const n = mesta[j + 1] || S.st[b];
+          q.t = norma([n.x - l.x, n.y - l.y, n.z - l.z]);
+          q.d = norma(puta(q.t, [0, 1, 0]));
+          q.u = puta(q.d, q.t);
+          (S.st[a + j].gr ||= []).push(q);
+        });
+      }
+    }
+
   for (let i = 0; i < N; i++)
     if (S.vuca[i]) {
       let d = 0;
@@ -465,12 +528,15 @@ function kodPuta(S, a, p) {
 }
 
 // Mesto u prostoru za položaj p duž staze, d u stranu i v iznad puta, sa pravcima: t napred, d desno, u nagore.
+// stanica puta na strani na kojoj je d
+const strana = (q, d) => (q.gr ? q.gr[+(d > 0)] : q);
+
 function okvir(S, p, d = 0, v = 0) {
   const i = mod(Math.floor(p), S.N);
   const n = S.el[i] ? 4 : 1;
   const q = (p - Math.floor(p)) * n;
-  const a = S.st[S.prva[i] + Math.min(n - 1, Math.floor(q))];
-  const b = S.st[(S.prva[i] + Math.min(n - 1, Math.floor(q)) + 1) % S.st.length];
+  const a = strana(S.st[S.prva[i] + Math.min(n - 1, Math.floor(q))], d);
+  const b = strana(S.st[(S.prva[i] + Math.min(n - 1, Math.floor(q)) + 1) % S.st.length], d);
   const w = q - Math.min(n - 1, Math.floor(q));
   const m = (x, y) => [x[0] + (y[0] - x[0]) * w, x[1] + (y[1] - x[1]) * w, x[2] + (y[2] - x[2]) * w];
   const t = norma(m(a.t, b.t));
@@ -512,6 +578,7 @@ function beleske(S, def) {
   }
 
   for (const e of S.elementi) {
+    if (e.vrsta === 'racva') l.push({ i: e.od, znak: 'racva', smer: 0, jako: 0, t: 'Dva puta' });
     const t = { skok: 'Skok!', talasi: 'Grbine', strmina: 'Uzbrdo, pa strmo dole' }[e.vrsta];
     if (t) l.push({ i: e.od, znak: 'skok', smer: 0, jako: e.vrsta === 'skok' ? 2 : 1, t });
   }

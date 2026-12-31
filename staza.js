@@ -743,8 +743,8 @@ function platno(w, h, f) {
 }
 
 // Traka duž staze, od stanice od do stanice kraj. ivice: niz funkcija stanica -> [d, visina, tlo]; uz tlo prati zemlju
-// ispod petlje, a ne put. m je dužina ponavljanja slike u metrima
-function traka(S, ivice, m, mat, od = 0, kraj = S.st.length) {
+// ispod petlje, a ne put. m je dužina ponavljanja slike u metrima; bezRacve preskače deo gde se put deli na dva
+function traka(S, ivice, m, mat, od = 0, kraj = S.st.length, bezRacve = false) {
   const n = ivice.length;
   const poz = [];
   const uv = [];
@@ -756,8 +756,10 @@ function traka(S, ivice, m, mat, od = 0, kraj = S.st.length) {
   for (let i = od; i <= kraj; i++) {
     const s = S.st[i % M];
 
+    const w = s;
     ivice.forEach((f, q) => {
-      let [d, v, tlo] = f(s);
+      let [d, v, tlo] = f(w);
+      const s = strana(w, d);
       if (!tlo) [d, v] = savij(s.kor, d, v);
       if (tlo) {
         const [x, y, z, h] = s.o;
@@ -768,7 +770,7 @@ function traka(S, ivice, m, mat, od = 0, kraj = S.st.length) {
   }
 
   for (let i = 0; i < kraj - od; i++)
-    if (!S.st[(i + od) % M][tlo ? 'bezTla' : 'rupa'])
+    if (!S.st[(i + od) % M][tlo ? 'bezTla' : 'rupa'] && !(bezRacve && S.st[(i + od) % M].gr))
       for (let q = 0; q < n - 1; q++) {
         const a = i * n + q;
         const b = a + n;
@@ -1079,6 +1081,7 @@ function napraviStazu(def, S) {
   const R = slucaj(def.id.length * 97 + S.N);
   const obj = { g, vreme: [] };
   const zauzeto = [];
+  const ostrva = []; // ukrasi između dva puta, crtaju se kad i ostali
   const zima = PRAZNIK && ['grad', 'planina', 'neon', 'slatkisi', 'pol'].includes(def.id);
   const tloB = PRAZNIK || !def.tloInace ? def.tlo : def.tloInace;
   // put, ivičnjaci, bankine, ograda
@@ -1162,16 +1165,10 @@ function napraviStazu(def, S) {
   const preko = (f, v) => Array.from({ length: sirina + 1 }, (_, j) => s => [((j / sirina) * 2 - 1) * f(s), v]);
   const kopno = def.tlo && !def.more; // korito traži gušću podelu po širini
 
-  g.add(
-    traka(
-      S,
-      preko(s => s.pola, 0.02),
-      24,
-      def.mokar
-        ? new THREE.MeshStandardMaterial({ map: put, roughness: def.mokar, metalness: 0.12, side: THREE.DoubleSide })
-        : new THREE.MeshLambertMaterial({ map: put, side: THREE.DoubleSide }),
-    ),
-  );
+  const matPut = def.mokar
+    ? new THREE.MeshStandardMaterial({ map: put, roughness: def.mokar, metalness: 0.12, side: THREE.DoubleSide })
+    : new THREE.MeshLambertMaterial({ map: put, side: THREE.DoubleSide });
+  g.add(traka(S, preko(s => s.pola, 0.02), 24, matPut, 0, S.st.length, true));
 
   const na = (a, s) => {
     const i = Math.floor(s.i);
@@ -1207,6 +1204,9 @@ function napraviStazu(def, S) {
         polygonOffset: true,
         polygonOffsetFactor: -1,
       }),
+      0,
+      S.st.length,
+      true,
     ),
   );
 
@@ -1339,7 +1339,7 @@ function napraviStazu(def, S) {
       g.add(
         traka(
           S,
-          [q => [s * q.zid, 0], q => [s * (q.zid - 3), -2.2], () => [0, -2.8]],
+          [q => [s * q.zid, 0], q => [s * (q.zid - 3), -2.2], () => [s * 0.01, -2.8]],
           20,
           new THREE.MeshLambertMaterial({ color: def.dno || '#232650', side: THREE.DoubleSide }),
         ),
@@ -1390,6 +1390,10 @@ function napraviStazu(def, S) {
       tunel(e, a, b);
       continue;
     }
+    if (e.vrsta === 'racva') {
+      racva(e, a, b);
+      continue;
+    }
     for (const s of [-1, 1])
       g.add(
         traka(S, [q => [s * sira(q), 0.05], q => [s * (q.zid - 0.02), 0.05]], 20, narandza, a, b),
@@ -1420,6 +1424,90 @@ function napraviStazu(def, S) {
         }
 
   if (drzaci.length) g.add(new THREE.Mesh(spoji(drzaci), matUkras));
+
+  // dva puta sa ostrvom između, a ispred njega table koje kažu šta je na kom putu
+  function racva(e, a, b) {
+    const ivica = q => Math.max(0.01, na(S.ostrvo, q) - 1.1);
+    const gore = Math.sign(e.p);
+
+    for (const s of [-1, 1]) {
+      g.add(
+        traka(S, [q => [s * ivica(q), 0.02], q => [s * q.pola, 0.02]], 24, matPut, a, b),
+        traka(S, [q => [s * ivica(q), 0], q => [s * ivica(q), 1.1]], 20, narandza, a + 24, b - 24),
+      );
+      if (!def.tlo) g.add(traka(S, [q => [s * ivica(q), 0], () => [s * 0.01, -2.8]], 20, plava, a + 24, b - 24));
+      else if (s === gore)
+        g.add(
+          traka(
+            S,
+            [q => [s * ivica(q), 0], q => [s * ivica(q), -0.9], q => [s * q.zid, -0.9], q => [s * q.zid, 0]],
+            20,
+            plava,
+            a + 24,
+            b - 24,
+          ),
+        );
+    }
+
+    const d = [];
+    const n = [];
+
+    for (let i = e.od + VRH; i < e.do - VRH; i += 7)
+      for (const q of [2.6, 13.6]) {
+        // stubovi podignutog puta
+        const o = okvir(S, i, gore * q, -0.8);
+        const dole = S.y[i] - (def.tlo ? 3 : 0);
+        if (def.tlo && o.y - dole > 4) d.push(cev([o.x, dole, o.z], [o.x, o.y, o.z], 0.5, i % 2 ? '#f4f4f0' : '#ff7a00'));
+      }
+
+    const vrh = okvir(S, e.od + VRH - 1, 0.01, 0);
+    for (let i = 0; i < 3; i++)
+      for (const [y, r] of [[0.5, 1], [1.3, 0.92]])
+        d.push(valjak(r, r, 0.8, (i + (y > 1)) % 2 ? '#ffffff' : '#e3172f', { x: vrh.x + vrh.t[0] * i * 1.8, y: vrh.y + y, z: vrh.z + vrh.t[2] * i * 1.8, n: 10 }));
+
+    for (const s of [-1, 1]) {
+      const novac = s === gore;
+      const mt = new THREE.MeshBasicMaterial({
+        map: platno(512, 192, (x, w, h) => {
+          x.fillStyle = novac ? '#f2b632' : '#ff7a00';
+          x.fillRect(0, 0, w, h);
+          x.lineWidth = 12;
+          x.strokeStyle = '#fff';
+          x.strokeRect(6, 6, w - 12, h - 12);
+          x.fillStyle = novac ? '#23160a' : '#fff';
+          x.font = 'italic 800 92px "Barlow Condensed",sans-serif';
+          x.textAlign = 'center';
+          x.textBaseline = 'middle';
+          x.fillText(novac ? 'NOVČIĆI' : 'TURBO', w / 2 - s * 46, h / 2 + 6, w - 170);
+          x.beginPath(); // strelica ka svom putu
+          for (const [p, q] of [[0, -46], [54, 0], [0, 46]]) x.lineTo(w / 2 + s * (178 + p), h / 2 + q);
+          x.fill();
+        }),
+      });
+      const o = okvir(S, e.od + 3, s * 7.4, 8.8);
+      const tb = new THREE.Mesh(new THREE.PlaneGeometry(13.6, 5.1), mt);
+      tb.position.set(o.x, o.y, o.z);
+      tb.rotation.y = S.h[e.od + 3] + PI;
+      g.add(tb);
+      const p = okvir(S, e.od + 3.2, s * (ZID + 0.5), 0);
+      const r = okvir(S, e.od + 3.2, s * (ZID + 0.5), 11.6);
+      d.push(cev([p.x, p.y - 1, p.z], [r.x, r.y, r.z], 0.35, '#f4f4f0'));
+    }
+    const [l, r] = [-1, 1].map(s => okvir(S, e.od + 3.2, s * (ZID + 0.5), 11.6));
+    d.push(cev([l.x, l.y, l.z], [r.x, r.y, r.z], 0.35, '#f4f4f0'));
+    g.add(new THREE.Mesh(spoji(d), matUkras));
+
+    for (let i = e.od, j = 0; i < e.do; i += 3, j++) {
+      // ostrvo između puteva
+      const sir = S.raz[i] - 4;
+      if (sir < 2) continue;
+      const x = S.x[i] + (R() - 0.5) * sir * 1.3;
+      const z = S.z[i] + (R() - 0.5) * sir * 1.3;
+      if (def.ostrvo === 'balon' && j % 5) continue;
+      n.push([x, S.y[i] + (def.tlo ? -1.4 : def.ostrvo === 'balon' ? 5 : R() * 8 - 4), z, R() * 6, 0.7 + R() * 0.35]);
+    }
+    ostrva.push(n);
+  }
 
   function tunel(e, a, b) {
     const T = TUNELI[def.id];
@@ -1573,7 +1661,7 @@ function napraviStazu(def, S) {
       }
     }
 
-    return [Math.sqrt(b), j];
+    return [Math.sqrt(b) - S.raz[j], j]; // razmaknuti putevi na račvi zauzimaju više mesta
   };
 
   // provalija ispod skoka i more ispod mosta
@@ -1849,6 +1937,8 @@ function napraviStazu(def, S) {
     });
   };
 
+  for (const n of ostrva) grupa(def.ostrvo, {}, n);
+
   const slobodno = (x, z, r) =>
     najblizi(x, z)[0] > ZID + r && !zauzeto.some(q => (q[0] - x) ** 2 + (q[1] - z) ** 2 < (q[2] + r) ** 2);
 
@@ -2015,6 +2105,78 @@ function napraviStazu(def, S) {
       }
     }
 
+  if (def.letelice) letelice();
+
+  // Tri letelice na svakih desetak sekundi prelete preko igrača i odu ispred njega, prateći put.
+  function letelice() {
+    const zlato = '#e8b23a';
+    const telo = spoji([
+      kugla(1.1, zlato, { sx: 1.1, sy: 0.55, sz: 3.6, n: 2 }),
+      kugla(0.6, '#f7dc8a', { y: 0.45, z: 1, sz: 2 }),
+      ...[-1, 1].flatMap(s => [
+        cev([s * 0.8, 0, -1.6], [s * 4.4, 0.7, 0.4], 0.36, zlato),
+        cev([s * 4.4, 0.7, 0.4], [s * 3.4, 0.2, 4], 0.26, '#c98f24'),
+      ]),
+    ]);
+    const sjaj = spoji([
+      kugla(0.5, '#8ff0ff', { y: 0.4, z: 2.4, sz: 1.4 }),
+      ...[-1, 1].flatMap(s => [kugla(0.42, '#59d8ff', { x: s * 4.4, y: 0.7, z: 0.4 }), kupa(0.42, 7, '#59d8ff', { x: s * 0.9, z: -7, rx: -PI / 2, n: 6 })]),
+    ]);
+    // svetle i odozdo, da se vide na tamnom nebu
+    const mat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, emissive: '#a8762a', emissiveIntensity: 0.7 });
+    const jato = [[0, 0, 0], [-14, 3, -5], [14, 2, -7]].map(([d, y, zaost]) => {
+      const o = new THREE.Group();
+      o.add(new THREE.Mesh(telo, mat), new THREE.Mesh(sjaj, matSija));
+      o.scale.setScalar(1.6);
+      o.visible = false;
+      g.add(o);
+      return { o, d, y, zaost };
+    });
+
+    const TRAJE = 3;
+    let kad = 0;
+    let pocetak = -9;
+    let prog = 0;
+    let bok = 0;
+    let zvuk = false;
+    const mesto = (p, d, y) => {
+      // po blagoj putanji iznad puta: prosek nekoliko mesta, da ne poskakuju na nagibima
+      const q = [-16, -8, 0, 8, 16].map(i => okvir(S, p + i, 0, 0));
+      const sr = k => q.reduce((a, w) => a + w[k], 0) / 5;
+      const h = Math.atan2(q[4].x - q[0].x, q[4].z - q[0].z);
+      return [sr('x') - Math.cos(h) * d, Math.max(...q.map(w => w.y)) + y, sr('z') + Math.sin(h) * d, h];
+    };
+
+    obj.vreme.push((t, _, m) => {
+      if (m && m.f > 25 && t > kad) {
+        if (kad) {
+          pocetak = t;
+          prog = m.prog;
+          bok = (Math.random() - 0.5) * 12;
+          zvuk = false;
+        }
+        kad = t + (kad ? 8 + Math.random() * 6 : 4);
+      }
+      const u = t - pocetak;
+      const leti = m && u < TRAJE;
+      if (leti && !zvuk && u > 0.3) {
+        zvuk = true;
+        Zvuk.efekat('letelica', stegni(-bok / 8, -0.7, 0.7));
+        if (!MIRNO.matches) IG.trese = Math.max(IG.trese, 0.14);
+      }
+      for (const { o, d, y, zaost } of jato) {
+        o.visible = !!leti;
+        if (!leti) continue;
+        // kreću 90 m iza i idu 200 m u sekundi, oko tri puta brže od bolida
+        const p = prog + zaost - 22 + u * 50;
+        const vija = Math.sin(u * 2.2 + d) * 3;
+        const [x, v, z, h] = mesto(p, bok + d + vija, 12 + y + (u / TRAJE) ** 4 * 40);
+        o.position.set(x, v, z);
+        o.rotation.set(-0.5 * (u / TRAJE) ** 2, h, Math.cos(u * 2.2 + d) * 0.55, 'YXZ');
+      }
+    });
+  }
+
   if (def.dino) dinosaurusi();
 
   // Dugovrati dinosaurusi mirno pasu i prebacuju glavu preko puta, a tiranosaurus trči pored bolida dok ne odustane.
@@ -2174,7 +2336,7 @@ function napraviStazu(def, S) {
     if (o.niz)
       for (let i = 0; i < S.N; i += Math.max(1, Math.round(o.niz / KORAK)))
         for (const s of [-1, 1]) {
-          const d = s * (ZID + o.od + (r > 4 ? R() * 2 : 0));
+          const d = s * (ZID + S.raz[i] + o.od + (r > 4 ? R() * 2 : 0));
           const x = S.x[i] - Math.cos(S.h[i]) * d;
           const z = S.z[i] + Math.sin(S.h[i]) * d;
           if (r < 4 ? najblizi(x, z)[0] > ZID + 1 : slobodno(x, z, r)) {
@@ -2186,7 +2348,7 @@ function napraviStazu(def, S) {
       for (let n = 0, pok = 0; n < o.broj && pok < o.broj * 6; pok++) {
         const i = o.dno ? Math.floor(zaron.od + R() * (zaron.do - zaron.od)) : Math.floor(R() * S.N);
         const s = R() < 0.5 ? -1 : 1;
-        const d = s * (ZID + r + o.od + R() * R() * (o.do - o.od));
+        const d = s * (ZID + S.raz[i] + r + o.od + R() * R() * (o.do - o.od));
         const x = S.x[i] - Math.cos(S.h[i]) * d;
         const z = S.z[i] + Math.sin(S.h[i]) * d;
         if (!slobodno(x, z, r)) continue;

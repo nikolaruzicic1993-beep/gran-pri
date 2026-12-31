@@ -337,6 +337,11 @@ const Zvuk = (() => {
       ton(118, 38, 1.7, 'square', 0.16, 0.05);
       sum(1.6, 900, 130, 0.7, 0.9, 'lowpass');
     },
+    letelica: pan => {
+      pusti('fijuk', 0.75, 0.62, pan);
+      sum(0.9, 420, 2600, 0.22, 1.1, 'bandpass');
+      ton(920, 170, 1, 'sine', 0.09, 0.15);
+    },
     korak: () => ton(70, 28, 0.22, 'sine', 0.55),
     pucanj: () => {
       for (let i = 0; i < 3; i++)

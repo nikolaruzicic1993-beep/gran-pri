@@ -44,10 +44,16 @@ if (!S.kola.vrabac) S.kola.vrabac = pocetniIzgled(BOLIDI[0]);
 dopuniIzazove(S);
 
 // staze sa elementima su dobile nov oblik, pa stari rekordi krugova ne važe
-if (S.staze !== 3) {
-  for (const d of STAZE)
-    if (d.elementi && !(S.staze === 2 && ['vulkan', 'neon'].includes(d.id))) delete S.rekordi[d.id];
-  S.staze = 3;
+if (S.staze !== 4) {
+  for (const d of STAZE) {
+    const isto = S.staze === 3 ? !d.elementi?.some(e => e[0] === 'racva') : S.staze === 2 && ['vulkan', 'neon'].includes(d.id);
+    if (!d.elementi || isto) continue;
+    delete S.rekordi[d.id];
+    try {
+      localStorage.removeItem(KLJUC + '-duh-' + d.id);
+    } catch {}
+  }
+  S.staze = 4;
 }
 
 function sacuvaj() {
@@ -1534,7 +1540,7 @@ function crtajTrku(dt) {
     const ky = X.y - m.leti * 0.4;
     kam.position.set(X.x - s * dal, ky + vis2 - g, X.z - c * dal);
     _z.set(X.x + s * 5, ky + 0.95 + IG.nag * 5, X.z + c * 5);
-    IG.uz = stegni(IG.uz + (el && ['petlja', 'spirala', 'nagib', 'korito'].includes(el.vrsta) ? dt : -dt) * 2.5, 0, 1);
+    IG.uz = stegni(IG.uz + (el && ['petlja', 'spirala', 'nagib', 'korito', 'racva'].includes(el.vrsta) ? dt : -dt) * 2.5, 0, 1);
 
     // u petlji kamera vozi po putu iza bolida
     if (IG.uz) {
@@ -1628,6 +1634,11 @@ function mapica(P) {
   const put = new Path2D();
   P.x.forEach((x, i) => put[i ? 'lineTo' : 'moveTo'](...f(x, P.z[i])));
   put.closePath();
+  for (const e of P.elementi)
+    if (e.vrsta === 'racva')
+      for (const s of [0, 1])
+        for (let j = P.prva[e.od]; j < P.prva[e.do]; j += 8)
+          put[j === P.prva[e.od] ? 'moveTo' : 'lineTo'](...f(P.st[j].gr[s].x, P.st[j].gr[s].z));
   mapaCrtez = { x: c.getContext('2d'), f, put, n };
 }
 
@@ -1646,11 +1657,12 @@ function suvozac(T) {
   e.hidden = !b;
   if (!b) return;
   e.className = 'j' + b.jako;
+  e.ariaLabel = b.t;
   const strela = ['M9 21V12L15 4M15 4l-6 1M15 4l1 6', 'M7 21V12h11M18 12l-5-5M18 12l-5 5', 'M7 21V7h9v11M16 18l-5-5M16 18l5-5'];
-  const d = { krivina: strela[b.jako], skok: 'M3 18h5l7-9M15 9H9M15 9v6M18 18h4', pazi: 'M12 4l9 16H3zM12 10v5M12 17.500v.1' };
+  const d = { krivina: strela[b.jako], skok: 'M3 18h5l7-9M15 9H9M15 9v6M18 18h4', pazi: 'M12 4l9 16H3zM12 10v5M12 17.500v.1', racva: 'M12 21v-6L6 5M12 15l6-10M5 10l1-5 5 1M19 10l-1-5-5 1' };
   e.innerHTML =
     `<svg viewBox="0 0 24 24" aria-hidden="true"${b.smer < 0 ? ' style="transform:scaleX(-1)"' : ''}>` +
-    `<path d="${d[b.znak]}"/></svg><span>${b.t}</span>`;
+    `<path d="${d[b.znak]}"/></svg>`;
 }
 
 function hud(sve) {
@@ -1712,7 +1724,8 @@ function hud(sve) {
   x.stroke(put);
 
   for (const k of [...T.kola].sort((a, b) => (a === m) - (b === m))) {
-    const [a, b] = f(k.x, k.z);
+    const o = T.S.raz[k.i] ? okvir(T.S, k.prog, k.d) : k;
+    const [a, b] = f(o.x, o.z);
     x.beginPath();
     x.arc(a, b, k === m ? 11 : 7, 0, 7);
     x.fillStyle = k === m ? '#e3172f' : '#1d2430';

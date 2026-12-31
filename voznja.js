@@ -102,6 +102,9 @@ function novaTrka({ staza, putanja, krugova, tezina, igrac, seme = 1, slobodno =
     k.prog = -iza / KORAK;
   });
 
+  // koji put bira na prvoj račvi; svaki krug menja stranu
+  kola.forEach((k, i) => (k.strana = i % 2 ? 1 : -1));
+
   const T = {
     staza,
     S,
@@ -141,7 +144,7 @@ function novaTrka({ staza, putanja, krugova, tezina, igrac, seme = 1, slobodno =
     for (let r = 14; m === 9 && r < 150; r += 20)
       for (let j = -r; j <= r; j++) {
         const e = mod(i0 + j, S.N);
-        if (e < 25 || e > S.N - 30 || S.vuca[e] || S.pola[e] < 7.9) continue;
+        if (e < 25 || e > S.N - 30 || S.vuca[e] || S.pola[e] < 7.9 || S.grana[e]) continue;
         const k = Math.abs(S.k[mod(i0 + j, S.N)]);
         if (k < m) {
           m = k;
@@ -170,12 +173,22 @@ function novaTrka({ staza, putanja, krugova, tezina, igrac, seme = 1, slobodno =
         for (let i = e.od; i < e.do; i++) if (S.vazduh[i] && i % 4 === 0) T.novcici.push({ i, d: 0, van: 0 });
     }
 
+  // račva: gore novčići, dole turbo ploče
+  for (const e of S.elementi)
+    if (e.vrsta === 'racva') {
+      const d = Math.sign(e.p) * TRAKA;
+      const n = e.do - e.od;
+      for (let i = e.od + 20; i < e.do - 16; i += 3) T.novcici.push({ i, d, van: 0 });
+      for (const f of [0.3, 0.5, 0.7]) T.turbo.push({ i: Math.round(e.od + n * f), d: -d });
+    }
+
   for (let q = 0; q < 9; q++) {
     const i = Math.floor((S.N * (q + 0.3)) / 9);
     const s = R() < 0.5 ? -1 : 1;
     const uz = R() < 0.5;
     for (let j = 0; j < 6; j++) {
       const e = mod(i + j * 2, S.N);
+      if (S.ostrvo[e]) continue;
       T.novcici.push({ i: e, d: stegni(uz ? S.linija[e] : s * 4.5, 2.5 - S.pola[e], S.pola[e] - 2.5), van: 0 });
     }
   }
@@ -269,7 +282,7 @@ function lociraj(S, k) {
   k.prog += dp;
   k.i = i;
   k.ht = h;
-  k.nagib = S.el[i] ? S.st[S.prva[i] + Math.min(3, Math.floor(t * 4))].t[1] : (S.y[j] - S.y[i]) / KORAK;
+  k.nagib = S.el[i] ? strana(S.st[S.prva[i] + Math.min(3, Math.floor(t * 4))], k.d).t[1] : (S.y[j] - S.y[i]) / KORAK;
 }
 
 const TOP = [0.15, 0.25, 0.36, 0.48, 0.6, 0.73, 0.86, 1.02]; // najveća brzina po stepenu prenosa
@@ -362,24 +375,26 @@ function vozi(T, k, dt) {
   lociraj(S, k);
   skoci(T, k, dt);
   prelet(T, k, pre, dt);
-  const gr = S.zid[k.i] - 1.1;
-  const s = Math.sign(k.d);
+  // na račvi je ograda i sa unutrašnje strane, oko ostrva
+  const uz = Math.abs(k.d) < S.ostrvo[k.i];
+  const gr = uz ? S.ostrvo[k.i] : S.zid[k.i] - 1.1;
+  const bok = k.d < 0 ? -1 : 1;
+  const s = uz ? -bok : bok;
+  const pr = uz ? gr - Math.abs(k.d) : Math.abs(k.d) - gr;
 
-  if (Math.abs(k.d) > gr && S.vazduh[k.i]) {
-    const pr = Math.abs(k.d) - gr;
+  if (pr > 0 && S.vazduh[k.i]) {
     k.x += Math.cos(k.ht) * s * pr;
     k.z -= Math.sin(k.ht) * s * pr;
     k.d = s * gr;
   } // iznad provalije nema ograde, samo granica
-  else if (Math.abs(k.d) > gr) {
+  else if (pr > 0) {
     // ograda: vrati na stazu, uspori po jačini udara
     const nx = -Math.cos(k.ht) * s;
     const nz = Math.sin(k.ht) * s;
     const vn = k.vx * nx + k.vz * nz;
-    const pr = Math.abs(k.d) - gr;
     k.x -= nx * pr;
     k.z -= nz * pr;
-    k.d = s * gr;
+    k.d = bok * gr;
 
     if (vn > 0) {
       k.vx -= nx * vn * 1.25;
@@ -532,8 +547,10 @@ function pomozi(T, k, dt) {
     const h = S.h[i];
     const d = -(k.x + k.vx * t - S.x[i]) * Math.cos(h) + (k.z + k.vz * t - S.z[i]) * Math.sin(h);
     const van = Math.abs(d) - S.pola[i] + 1.5; // gde će biti za t sekundi
+    const u = S.ostrvo[i] && S.ostrvo[i] + 1.5 - d * Math.sign(k.d); // koliko bi zašao u ostrvo na račvi
+    if (u > 0) k.h -= Math.sign(k.d) * Math.min(1, u / 3) * Math.min(1, Math.abs(k.zeljeniSt) / 0.3) * dt * 1.8;
     // bez skretanja nema pomoći, inače igra vozi sama
-    if (van > 0) k.h += Math.sign(d) * Math.min(1, van / 3) * Math.min(1, Math.abs(k.zeljeniSt) / 0.3) * dt * 1.8;
+    else if (van > 0) k.h += Math.sign(d) * Math.min(1, van / 3) * Math.min(1, Math.abs(k.zeljeniSt) / 0.3) * dt * 1.8;
     k.koc = Math.max(k.koc, stegni((k.f - dozvoljenaBrzina(S, k) - 2) / 6, 0, 1));
   }
 
@@ -587,7 +604,10 @@ function vozac(T, k, dt) {
   const lin =
     (S.linija[i] + (S.linija[j] - S.linija[i]) * (ci - i)) * (0.7 + 0.3 * k.vestina) +
     Math.sin(k.nav * 0.6) * (1 - k.vestina) * 3;
-  const d = stegni(lin + k.pomak, 1 - S.pola[i], S.pola[i] - 1);
+  // na račvi vozi sredinom svog puta
+  const s = S.ostrvo[k.i] ? (k.d < 0 ? -1 : 1) : k.strana * (k.krug % 2 ? -1 : 1);
+  const cilj = lin + (s * TRAKA - lin) * S.grana[i] + k.pomak;
+  const d = S.ostrvo[i] ? s * uTraku(S, i, Math.max(0, s * cilj), 1) : stegni(cilj, 1 - S.pola[i], S.pola[i] - 1);
   const h = S.h[i];
   const tx = S.x[i] + (S.x[j] - S.x[i]) * (ci - i) - Math.cos(h) * d;
   const tz = S.z[i] + (S.z[j] - S.z[i]) * (ci - i) + Math.sin(h) * d;
@@ -654,8 +674,10 @@ function aktiviraj(T, k) {
   if (m === 'mrlja')
     for (const s of [-1, 0, 1]) {
       const p = k.prog - 1.6;
-      const g = T.S.pola[mod(Math.floor(p), T.S.N)] - 1.7;
-      T.mrlje.push({ p, d: stegni(k.d + s * 3.6, -g, g), k, t: 26 });
+      const i = mod(Math.floor(p), T.S.N);
+      const b = k.d < 0 ? -1 : 1;
+      const d = k.d + s * 3.6;
+      T.mrlje.push({ p, d: T.S.ostrvo[i] ? b * uTraku(T.S, i, Math.max(0, b * d), 1.7) : uTraku(T.S, i, d, 1.7), k, t: 26 });
     }
 
   if (m === 'grom')
@@ -874,11 +896,14 @@ function korakTrke(T, dt) {
   for (const h of T.hici) {
     h.t -= dt;
     h.p += (h.v * dt) / KORAK / S.rast[mod(Math.floor(h.p), S.N)];
+    const bok = h.d < 0 ? -1 : 1;
     if (h.cilj) {
       const r = razmak(S, h.p, h.cilj.prog) * h.s;
       h.d += stegni(h.cilj.d - h.d, -14 * dt, 14 * dt);
       if (r < -6) h.cilj = null;
     } else h.d += stegni(S.linija[mod(Math.floor(h.p), S.N)] - h.d, -8 * dt, 8 * dt);
+    const u = S.ostrvo[mod(Math.floor(h.p), S.N)];
+    if (u) h.d = bok * Math.max(u, bok * h.d); // hitac ne prelazi preko ostrva
     if (Math.abs(h.d) > S.zid[mod(Math.floor(h.p), S.N)] - 0.5) h.t = 0;
     for (const k of kola)
       if (h.t > 0 && k !== h.k && (!h.cilj || h.cilj === k) && blizu(k, h.p, h.d, 3, 1.8)) {
