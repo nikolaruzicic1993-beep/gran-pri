@@ -4,6 +4,7 @@ const PRAZNIK = (() => {           // od 1. decembra do Srpske nove godine
   return rucno ? rucno === '1' : m === 11 || (m === 0 && d.getDate() <= 14);
 })();
 
+// prepreke: [od, do] u uzorcima, delovi puta na kojima se lopte kotrljaju s kraja na kraj
 // tacke: [x, z, visina] u desetinama metra; prva tačka je na startnom pravcu
 const STAZE = [
   { id: 'grad', ime: 'Praznični grad', opis: 'Uske ulice i stari trg', imeInace: 'Stari grad',
@@ -21,14 +22,14 @@ const STAZE = [
     oblaci: '#ffe6c4', nebo: ['#2f6fc0','#f6b46a','#ffe2ad'], magla: ['#f3c98d',180,1000], sunce: ['#ffe0a8',2.6,[-.6,.55,.3]], ambijent: ['#ffe9c8','#c98d54',1.3],
     tlo: ['#eebf77','#dca45c'], rub: '#e6b46c', put: '#5e564f', neravnine: 20, planine: ['#b5633a','#d98b55'],
     rekviziti: [['kaktus',{broj:150,od:3,do:100}],['mesa',{broj:26,od:45,do:190}],['piramida',{broj:5,od:60,do:200}],['stena',{broj:60,od:3,do:80,boja:'#c07a48'}],['palma',{broj:40,od:3,do:30}]] },
-  { id: 'plaza', ime: 'Tropska obala', opis: 'Skok preko zaliva, pa petlja uz more',
-    elementi: [['most',92,200,9],['skok',222,286,9],['petlja',296,342,1],['nagib',434,500,-50]],
+  { id: 'plaza', ime: 'Tropska obala', opis: 'Talasi, skok preko zaliva i petlja uz more',
+    elementi: [['talasi',24,68,2.4],['most',92,200,9],['skok',222,286,9],['petlja',296,342,1],['nagib',434,500,-50],['talasi',506,537,2]], prepreke: [[72,90],[352,426]],
     tacke: [[0,0,0],[18,0,0],[32,-2,1],[42,-9,2],[46,-20,3],[42,-32,3],[31,-40,3],[16,-42,3],[0,-42,3],[-16,-42,2],[-30,-40,2],[-38,-32,2],[-33,-22,1],[-40,-12,1],[-32,-2,0],[-16,0,0]],
     oblaci: '#ffc0ac', nebo: ['#3b2f86','#ff7f6e','#ffd08a'], magla: ['#ff9f84',200,1100], sunce: ['#ffc58f',2.3,[.7,.4,.5]], ambijent: ['#ffd8c8','#8a7bb0',1.6],
     tlo: ['#f5dfae','#8fbf62'], rub: '#f0d8a4', put: '#535564', neravnine: -16, voda: '#1f9fb8',
     rekviziti: [['palma',{broj:300,od:3,do:60}],['suncobran',{broj:60,od:3,do:30}],['koliba',{broj:16,od:8,do:40}],['stena',{broj:40,od:5,do:70}]] },
-  { id: 'svemir', ime: 'Saturnov prsten', opis: 'Četiri spirale i let kroz prstenove',
-    elementi: [['spirala',26,64,1],['nagib',112,188,48],['spirala',192,258,2],['skok',266,328,8],['nagib',332,398,50],['spirala',404,442,-1],['spirala',458,526,-2],['nagib',538,606,55]],
+  { id: 'svemir', ime: 'Saturnov prsten', opis: 'Let kroz prstenove, veliki pad i asteroidi',
+    elementi: [['korito',24,80],['nagib',112,188,48],['spirala',194,254,1],['skok',266,328,8],['nagib',332,398,50],['strmina',404,474,24],['nagib',538,606,55]], prepreke: [[84,110],[482,532]],
     tacke: [[0,0,0],[20,0,1],[42,0,3],[54,4,5],[58,15,8],[52,27,11],[43,40,13],[34,53,14],[24,66,14],[14,73,14],[3,71,13],[-5,60,12],[-13,48,10],[-22,36,7],[-31,24,4],[-37,13,2],[-32,3,0],[-18,0,0]],
     mokar: .3, nebo: ['#05030f','#1a0f3d','#3a1a5e'], magla: ['#160d33',300,1600], sunce: ['#e6dcff',2.2,[.4,.8,-.4]], ambijent: ['#8f86ff','#4d2a70',1.6],
     tlo: null, rub: '#3a3f78', put: '#2a2b4d', ivice: '#59e0ff', zvezde: 3, planete: 1,
@@ -45,24 +46,24 @@ const STAZE = [
     mokar: .26, nebo: ['#07051c','#1c1250','#b0308a'], magla: ['#2a1450',150,800], sunce: ['#b8b0ff',1.3,[.3,.9,.3]], ambijent: ['#a08cff','#8a2f78',1.7],
     tlo: ['#262a44','#1e2138'], rub: '#383d60', put: '#30324a', ivice: '#ff4fc8', neravnine: 0, zvezde: 1,
     rekviziti: [['soliter',{niz:24,od:12}],['reklama',{niz:75,od:3}],['soliter',{broj:80,od:50,do:200}]] },
-  { id: 'slatkisi', ime: 'Zemlja slatkiša', opis: 'Dupla petlja, talasi i tunel od bombona',
-    elementi: [['petlja',18,72,2],['talasi',100,166,2.4],['tunel',298,376],['nagib',472,560,50],['talasi',632,680,2.4]],
+  { id: 'slatkisi', ime: 'Zemlja slatkiša', opis: 'Dupla petlja, čokoladno korito i tunel',
+    elementi: [['petlja',18,72,2],['talasi',100,166,2.4],['korito',198,282],['tunel',298,376],['nagib',472,560,50],['talasi',636,680,2.4]], prepreke: [[172,192],[384,462],[572,628]],
     tacke: [[0,0,0],[20,0,0],[38,0,1],[48,5,3],[50,16,5],[42,24,6],[31,23,5],[21,28,3],[21,39,2],[30,47,3],[28,58,5],[15,62,5],[3,57,3],[0,45,2],[-10,38,1],[-22,42,2],[-34,38,3],[-37,27,3],[-29,18,2],[-36,8,1],[-28,0,0],[-13,0,0]],
     oblaci: '#fff2f8', nebo: ['#6fc3f2','#ffb3d6','#fff0f6'], magla: ['#ffd0e4',160,820], sunce: ['#fff0dc',2.1,[.4,.8,.4]], ambijent: ['#fff0fa','#e79ac0',1.6],
     tlo: ['#fff4f8','#ffc4dc'], rub: '#ffe3ee', put: '#7a4a35', neravnine: 22, sneg: 1,
     rekviziti: [['lizalica',{broj:150,od:3,do:80}],['stapic',{broj:130,od:3,do:60}],['medenjak',{broj:34,od:9,do:60}],['bombona',{broj:120,od:3,do:60}],['jelka',{broj:80,od:10,do:110,boja:'#7fd6b0'}]] },
-  { id: 'pol', ime: 'Severni pol', opis: 'Skijaški skok i ledena bob staza',
-    elementi: [['skok',16,76,10],['nagib',80,174,48],['nagib',182,242,-52],['nagib',248,348,56],['tunel',352,410],['nagib',422,530,60],['talasi',610,642,2.2]],
+  { id: 'pol', ime: 'Severni pol', opis: 'Skijaški skok, bob korito i ledeni tunel',
+    elementi: [['skok',16,76,10],['nagib',80,174,48],['nagib',182,242,-52],['korito',248,348],['tunel',352,410],['nagib',422,530,60],['talasi',610,642,2.2]], prepreke: [[538,604]],
     tacke: [[0,0,0],[18,0,0],[35,3,1],[45,13,2],[39,25,3],[25,25,4],[18,35,4],[25,47,3],[16,57,2],[2,54,1],[-6,43,1],[-18,45,2],[-31,53,2],[-43,44,2],[-39,30,1],[-27,23,0],[-30,9,0],[-17,0,0]],
     mokar: .5, nebo: ['#041028','#0b3a5c','#3f8f9c'], magla: ['#1c4a66',170,900], sunce: ['#c8e8ff',1.6,[-.4,.8,.2]], ambijent: ['#a8e0ff','#5a7da8',1.7],
     tlo: ['#dff1ff','#a9cfee'], rub: '#cfe6f8', put: '#4b6076', neravnine: 16, zvezde: 2, polarna: 1, sneg: 1, voda: '#0f4a70',
     rekviziti: [['iglo',{broj:36,od:7,do:60}],['ledenica',{broj:170,od:3,do:90}],['sneško',{broj:60,od:3,do:20}],['radionica',{broj:12,od:12,do:50}],['jelka',{broj:90,od:8,do:100}]] },
-  { id: 'okean', ime: 'Dno okeana', opis: 'Stakleni tuneli i skok preko provalije',
-    elementi: [['tunel',20,62],['tunel',138,204],['skok',238,298,9],['talasi',304,352,2.6],['talasi',518,549,2.4]],
-    tacke: [[0,0,0],[17,0,-1],[31,3,-3],[37,14,-5],[47,23,-6],[47,36,-6],[37,46,-5],[20,48,-4],[4,48,-4],[-12,48,-4],[-26,44,-4],[-33,33,-3],[-28,21,-2],[-36,11,-1],[-28,2,0],[-13,0,0]],
-    nebo: ['#4fd0e0','#0f6f9c','#063a66'], magla: ['#0d5f8c',70,520], sunce: ['#c8fff4',1.8,[.1,1,.1]], ambijent: ['#8feaff','#1f5f80',1.8],
-    tlo: ['#d8c993','#8fa88a'], rub: '#c8bc8c', put: '#3a5566', ivice: '#7dffd8', neravnine: 24, mehurici: 1,
-    rekviziti: [['koral',{broj:260,od:3,do:80}],['alga',{broj:260,od:3,do:70}],['brod',{broj:7,od:24,do:70}],['stena',{broj:90,od:3,do:80,boja:'#55707a'}]] },
+  { id: 'okean', ime: 'Plavi okean', opis: 'Put na talasima i tunel pod morem',
+    elementi: [['talasi',20,64,2.6],['zaron',98,212,17],['skok',238,298,9],['korito',350,426],['nagib',454,518,46]], prepreke: [[304,342],[428,450],[522,548]],
+    tacke: [[0,0,2],[17,0,2],[31,3,2],[37,14,2],[47,23,2],[47,36,2],[37,46,2],[20,48,2],[4,48,2],[-12,48,2],[-26,44,2],[-33,33,2],[-28,21,2],[-36,11,2],[-28,2,2],[-13,0,2]],
+    more: 1, oblaci: '#ffffff', nebo: ['#1a6fd0','#74c8f4','#eafaff'], magla: ['#c4e9f8',240,1300], sunce: ['#fff4d6',2.4,[.5,.8,.3]], ambijent: ['#dff4ff','#5fa8c8',1.6],
+    tlo: ['#4fb3cf','#2f8bb3'], rub: '#dfe9ee', put: '#46566a', ivice: '#7dffd8', neravnine: 24, voda: '#1487c4',
+    rekviziti: [['ostrvo',{broj:44,od:16,do:170,plovi:1}],['jedrilica',{broj:34,od:10,do:120,plovi:1}],['koral',{broj:150,od:1,do:50,dno:1}],['alga',{broj:150,od:1,do:50,dno:1}],['stena',{broj:40,od:2,do:60,boja:'#55707a',dno:1}]] },
 ];
 
 const TEZINE = [

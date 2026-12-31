@@ -1,5 +1,5 @@
 // Igra radi i bez interneta: cela verzija se preuzme odjednom, a koristi se od sledećeg otvaranja, pa se stari i novi fajlovi nikad ne mešaju.
-const VERZIJA = '3f31865734', KES = 'granpri-' + VERZIJA, PISMA = 'granpri-pisma';      // VERZIJA se menja sa svakom izmenom igre; tačnu ispisuje alati/sw-test.js
+const VERZIJA = '241e8aa6f9', KES = 'granpri-' + VERZIJA, PISMA = 'granpri-pisma';      // VERZIJA se menja sa svakom izmenom igre; tačnu ispisuje alati/sw-test.js
 importScripts('podaci.js?v=' + VERZIJA);
 const FAJLOVI = ['./', 'stil.css', 'three.min.js', 'podaci.js', 'putanja.js', 'voznja.js', 'bolid.js', 'staza.js', 'zvuk.js', 'igra.js', 'meni.js', 'motor-visoki-1.wav', 'motor-visoki-2.wav', 'motor-niski.wav', 'klizanje.wav', 'kocenje.wav', 'sljunak.wav', 'publika.wav', 'udar-lak.wav', 'udar-jak.wav', 'udar-lom.wav', 'doskok.wav', 'fijuk.wav',
   ...STAZE.flatMap(s => [`slike/${s.id}.jpg`, `slike/${s.id}-obicno.jpg`])];

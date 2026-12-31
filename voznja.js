@@ -21,7 +21,8 @@ function novaTrka({ staza, putanja, krugova, tezina, igrac, seme = 1, slobodno =
     const d = i % 2 ? 3 : -3; k.x = S.x[k.i] - Math.cos(S.h[k.i]) * d; k.z = S.z[k.i] + Math.sin(S.h[k.i]) * d; k.h = S.h[k.i]; k.mesto = i + 1;
     lociraj(S, k); k.prog = -iza / KORAK;
   });
-  const T = { staza, S, slobodno, krugova, tezina, tz, kola, igrac: m, t: 0, R, krece: false, kutije: [], novcici: [], turbo: [], hici: [], mrlje: [], dog: [] };
+  const T = { staza, S, slobodno, krugova, tezina, tz, kola, igrac: m, t: 0, R, krece: false, kutije: [], novcici: [], turbo: [], hici: [], mrlje: [], prepreke: [], dog: [] };
+  for (const [od, kraj] of staza.prepreke || []) for (let i = od; i <= kraj; i += 9) T.prepreke.push({ i, d: 0, A: S.pola[i] - 2, w: tezina ? .9 : .6, f: i * 1.9, van: 0 });
   // Raspored predmeta po stazi: na svakoj četvrtini kruga kutije, pa novčići i turbo ploče između.
   const nova = v => { const l = slobodno ? ['nitro', 'zvezda'] : VRSTE_MOCI[v]; return l[Math.floor(R() * l.length)]; }; T.nova = nova;      // ostale moći traže protivnika
   const pravo = i0 => { let b = i0, m = 9; for (let r = 14; m === 9 && r < 150; r += 20) for (let j = -r; j <= r; j++) { const e = mod(i0 + j, S.N); if (e < 25 || e > S.N - 30 || S.vuca[e] || S.pola[e] < 7.9) continue; const k = Math.abs(S.k[mod(i0 + j, S.N)]); if (k < m) { m = k; b = mod(i0 + j, S.N); } } return b; };
@@ -140,6 +141,7 @@ function prelet(T, k, pre, dt) {                                 // veliki skok:
   else if (!u && k.odskok) { T.dog.push({ v: 'doskok', k, j: 13, m: Math.round(Math.abs(k.prog - k.odskok) * KORAK) }); k.odskok = 0; }
 }
 
+const gdeLopta = (p, t) => p.A * Math.sin(t * p.w + p.f);        // lopta ide s kraja na kraj puta
 const razmak = (S, a, b) => { let r = mod(b - a, S.N); return (r > S.N / 2 ? r - S.N : r) * KORAK; };   // koliko je b ispred a, u metrima
 
 function dozvoljenaBrzina(S, k) {                                // koliko dozvoljava svaka krivina ispred, uzimajući u obzir kočenje do nje
@@ -174,6 +176,7 @@ function vozac(T, k, dt) {                                       // bot; vozi i 
     else if (Math.abs(r) < 6 && Math.abs(o.d - k.d) < 3.2) zelja = o.d > k.d ? -2.6 : 2.6;      // bok uz bok: razmakni se
   }
   for (const m of T.mrlje) { const r = razmak(S, k.prog, m.p); if (r > 0 && r < 45 && Math.abs(m.d - k.d) < 2.4 && T.tz.mudrost > .5) zelja = m.d > 0 ? -3.5 : 3.5; }
+  for (const p of T.prepreke) { const r = razmak(S, k.prog, p.i); if (p.van <= 0 && r > 0 && r < 60) { const d = gdeLopta(p, T.t + r / v); if (Math.abs(d - k.d) < 3.6) zelja = d > k.d ? -4 : 4; } }
   if (!k.moc) for (const c of T.kutije) { const r = razmak(S, k.prog, c.i); if (!c.van && r > 12 && r < 60 && Math.abs(c.d - k.d) < 2.2 && !zelja) zelja = stegni(c.d - S.linija[c.i], -2.5, 2.5); }
   k.pomak += stegni(zelja - k.pomak, -4.5 * dt, 4.5 * dt);
   const lin = (S.linija[i] + (S.linija[j] - S.linija[i]) * (ci - i)) * (.7 + .3 * k.vestina) + Math.sin(k.nav * .6) * (1 - k.vestina) * 3;
@@ -249,6 +252,10 @@ function korakTrke(T, dt) {
   for (const c of T.kutije) { if (c.van > 0) { c.van -= dt; if (c.van <= 0) c.m = T.nova(c.v); } else for (const k of kola) if (!k.kraj && blizu(k, c.i, c.d, 2.6, 1.9)) { c.van = 4; dajMoc(T, k, c); T.dog.push({ v: 'kutija', k, m: c.m }); break; } }
   for (const c of T.novcici) { if (c.van > 0) c.van -= dt; else if (!ig.kraj && blizu(ig, c.i, c.d, 2.4, 1.9)) { c.van = 12; ig.novcici++; ig.baterija = Math.min(1, ig.baterija + .05); T.dog.push({ v: 'novcic', k: ig, c }); } }
   for (const c of T.turbo) for (const k of kola) if (k.nitro < .5 && blizu(k, c.i, c.d, 3, 2.2)) { k.nitro = 1.1; T.dog.push({ v: 'turbo', k }); }
+  for (const p of T.prepreke) {                                 // lopta uspori i odskoči; zvezda je razbija, a štit čuva od nje
+    p.d = gdeLopta(p, T.t); if (p.van > 0) { p.van -= dt; continue; }
+    for (const k of kola) if (blizu(k, p.i, p.d, 3.2, 2.6)) { p.van = 5; if (k.stit > 0 && !k.zvezda) { k.stit = 0; T.dog.push({ v: 'odbijeno', k }); } else if (!k.zvezda) { k.vx *= .72; k.vz *= .72; k.f *= .72; k.l *= .72; } T.dog.push({ v: 'lopta', k, p }); break; }
+  }
   for (const m of T.mrlje) { m.t -= dt; for (const k of kola) if (m.t > 0 && !(k === m.k && m.t > 25) && blizu(k, m.p, m.d, 2, 1.7)) { m.t = 0; if (pogodi(T, k, true, m.k)) k.klizi = 1.6; } }
   for (const h of T.hici) {
     h.t -= dt; h.p += h.v * dt / KORAK / S.rast[mod(Math.floor(h.p), S.N)];
