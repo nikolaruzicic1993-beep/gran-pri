@@ -1034,13 +1034,13 @@ function zavrsi(T) {
   const m = T.igrac;
   const n = nagrada(m.mesto, T.tezina, m.novcici, T.krugova);
   const st = S.rekordi[T.staza.id];
-  // bolid iz probne trke dete nema, pa njegov krug ne bi moglo da stigne
+  // bolid iz probne trke dete nema, pa ta trka ne daje rekord, pehar ni bonus za prvu pobedu
   n.rekord = !IG.proba && (!st || m.najbolji < st);
   if (n.rekord) S.rekordi[T.staza.id] = m.najbolji;
   const ph = (S.pehari[T.staza.id] ||= {});
   const br = IG.br;
-  n.prva = m.mesto === 1 && ph[T.tezina] !== 1 ? n.plasman : 0;
-  ph[T.tezina] = Math.min(ph[T.tezina] || 9, m.mesto);
+  n.prva = !IG.proba && m.mesto === 1 && ph[T.tezina] !== 1 ? n.plasman : 0;
+  if (!IG.proba) ph[T.tezina] = Math.min(ph[T.tezina] || 9, m.mesto);
 
   Object.assign(br, {
     novcici: m.novcici,
@@ -1483,6 +1483,7 @@ function crtajTrku(dt) {
     if (IG.kraj <= 0 && pre > 0) {
       IG.kraj = -1;
       rezultati(IG);
+      uspavaj(); // ostavljen telefon sme da se ugasi
     }
   }
 }
