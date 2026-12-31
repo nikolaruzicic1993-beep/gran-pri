@@ -504,6 +504,7 @@ function dozvoljenaBrzina(S, k) {
 
 function pomozi(T, k, dt) {
   // ispravlja bolid duž puta; na najlakšem nivou i koči pred krivinom i pomaže onome ko skreće da ostane na putu
+  // zeljeniSt se ne dira: kad je pomoć menjala volan, igraču se činilo da mu se komanda gubi
   const a = ugao(k.ht - k.h);
   if (k.f < 12 || k.vrti > 0 || Math.abs(a) > Math.PI / 2) return; // u suprotnom smeru bi gurala u ogradu
 
@@ -514,9 +515,8 @@ function pomozi(T, k, dt) {
     const h = S.h[i];
     const d = -(k.x + k.vx * t - S.x[i]) * Math.cos(h) + (k.z + k.vz * t - S.z[i]) * Math.sin(h);
     const van = Math.abs(d) - S.pola[i] + 1.5; // gde će biti za t sekundi
-    if (van > 0 && Math.abs(k.zeljeniSt) > 0.05)
-      // bez skretanja nema pomoći, inače igra vozi sama
-      k.zeljeniSt = stegni(k.zeljeniSt - Math.sign(d) * Math.min(0.8, van / 3), -1, 1);
+    // bez skretanja nema pomoći, inače igra vozi sama
+    if (van > 0) k.h += Math.sign(d) * Math.min(1, van / 3) * Math.min(1, Math.abs(k.zeljeniSt) / 0.3) * dt * 1.8;
     k.koc = Math.max(k.koc, stegni((k.f - dozvoljenaBrzina(S, k) - 2) / 6, 0, 1));
   }
 
