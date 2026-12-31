@@ -1,7 +1,7 @@
 // Simulacija trke: fizika, botovi, moći. Bez crtanja. Smer h=0 gleda ka +z, desno je -x.
 
 function noviAuto(ime, bolid, izgled, bot) {
-  return { ime, bolid, izgled, s: bolid.s, bot, x: 0, z: 0, y: 0, h: 0, vx: 0, vz: 0, f: 0, l: 0, i: 0, d: 0, prog: 0, st: 0, zeljeniSt: 0, gas: 0, koc: 0,
+  return { ime, bolid, izgled, s: bolid.s, bot, x: 0, z: 0, h: 0, vx: 0, vz: 0, f: 0, l: 0, i: 0, d: 0, prog: 0, st: 0, zeljeniSt: 0, gas: 0, koc: 0,
     brz: 1, rpm: 4500, menja: 0, nitro: 0, zvezda: 0, stit: 0, vrti: 0, mali: 0, klizi: 0, zavetrina: false, baterija: .5, turbo: false, turboRadi: false, moc: null, mocT: 0, novcici: 0,
     kraj: 0, mesto: 1, tempo: 1, pomak: 0, krug: 0, krugT: 0, najbolji: 0, nagib: 0, ht: 0, leti: 0, vv: 0, yp: null, poleteo: false, okr: 0, zrak: false, odskok: 0 };
 }
@@ -58,7 +58,7 @@ function lociraj(S, k) {
   sn = Math.sin(h); cs = Math.cos(h);
   k.d = -(k.x - S.x[i] - (S.x[j] - S.x[i]) * t) * cs + (k.z - S.z[i] - (S.z[j] - S.z[i]) * t) * sn;
   let dp = i + t - mod(k.prog, N); if (dp > N / 2) dp -= N; if (dp < -N / 2) dp += N;
-  k.prog += dp; k.i = i; k.ht = h; k.y = S.y[i] + (S.y[j] - S.y[i]) * t; k.nagib = S.el[i] ? S.st[S.prva[i] + Math.min(3, Math.floor(t * 4))].t[1] : (S.y[j] - S.y[i]) / KORAK;
+  k.prog += dp; k.i = i; k.ht = h; k.nagib = S.el[i] ? S.st[S.prva[i] + Math.min(3, Math.floor(t * 4))].t[1] : (S.y[j] - S.y[i]) / KORAK;
 }
 
 const TOP = [.15, .25, .36, .48, .6, .73, .86, 1.02];        // najveća brzina po stepenu prenosa

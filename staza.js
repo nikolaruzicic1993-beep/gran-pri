@@ -275,7 +275,7 @@ function napraviStazu(def, S) {
   const [sb, sj, sm] = def.sunce, sun = new THREE.DirectionalLight(sb, sj * 1.22); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); const sc = sun.shadow.camera; sc.left = sc.bottom = -26; sc.right = sc.top = 26; sc.near = 1; sc.far = 160; sun.shadow.bias = -.0012; sun.shadow.normalBias = .03;
   obj.sunce = sun; obj.smer = new THREE.Vector3(...sm).normalize(); g.add(sun, sun.target, new THREE.HemisphereLight(def.ambijent[0], def.ambijent[1], def.ambijent[2] * .86));
   obj.nebo = napraviNebo(def.nebo, def.sunce, def); g.add(obj.nebo); obj.magla = new THREE.Fog(...def.magla);
-  const pad = def.pepeo ? 'pepeo' : def.sneg && PRAZNIK || def.id === 'planina' || def.id === 'pol' ? 'sneg' : PRAZNIK && def.id !== 'svemir' ? 'sneg' : null;
+  const pad = def.pepeo ? 'pepeo' : def.id === 'planina' || def.id === 'pol' || PRAZNIK && def.id !== 'svemir' ? 'sneg' : null;
   if (pad) { obj.pad = napraviPadavine(pad, pad === 'sneg' && !zima ? 350 : 1100); g.add(obj.pad); }
   obj.osvezi = (t, kam, r) => { obj.nebo.position.copy(kam.position); obj.nebo.material.uniforms.t.value = t; if (obj.pad) { const u = obj.pad.material.uniforms; u.t.value = t; u.k.value.copy(kam.position); u.r.value = r; } obj.vreme.forEach(f => f(t, kam)); };
   return obj;

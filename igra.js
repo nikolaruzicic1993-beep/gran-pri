@@ -11,7 +11,7 @@ dopuniIzazove(S);
 if (S.staze !== 3) { for (const d of STAZE) if (d.elementi && !(S.staze === 2 && ['vulkan', 'neon'].includes(d.id))) delete S.rekordi[d.id]; S.staze = 3; }      // staze sa elementima su dobile nov oblik, pa stari rekordi krugova ne važe
 function sacuvaj() { try { localStorage.setItem(KLJUC, JSON.stringify(S)); return true; } catch { return false; } }
 // Ime i slika deteta ostaju samo ovde, u memoriji telefona. Nikad ih ne upisivati u fajlove igre: repozitorijum je javan.
-const imeVozaca = () => S.vozac.ime, svojIzgled = b => ({ ...pocetniIzgled(b), ...(S.vozac.broj ? { broj: S.vozac.broj } : {}) });
+const imeVozaca = () => S.vozac.ime, svojIzgled = b => ({ ...pocetniIzgled(b), broj: S.vozac.broj || izgledSada().broj });
 const izgledSada = () => ({ ...pocetniIzgled(bolidPo(S.izabran)), ...S.kola[S.izabran] });
 const novcem = n => n.toLocaleString('sr-Latn-RS'), vreme = t => `${Math.floor(t / 60)}:${(t % 60).toFixed(2).padStart(5, '0')}`;
 
@@ -19,12 +19,12 @@ const r3 = new THREE.WebGLRenderer({ canvas: $('platno'), antialias: true, power
 r3.shadowMap.enabled = true; r3.shadowMap.type = THREE.PCFSoftShadowMap;
 let odnos = Math.min(devicePixelRatio || 1, 2);
 const kam = new THREE.PerspectiveCamera(60, 1, .3, 2600);
-const odraz = (() => {                                            // mali studio koji se ogleda u laku
+const odrazStudija = () => {                                            // mali studio koji se ogleda u laku
   const s = new THREE.Scene(), p = (w, h, x, y, z, b, j) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(b).multiplyScalar(j), side: THREE.DoubleSide })); m.position.set(x, y, z); m.lookAt(0, 0, 0); s.add(m); };
   s.add(new THREE.Mesh(new THREE.SphereGeometry(50, 16, 12), new THREE.ShaderMaterial({ side: THREE.BackSide, vertexShader: 'varying float y; void main(){ y=normalize(position).y; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: 'varying float y; void main(){ gl_FragColor=vec4(mix(mix(vec3(.16,.16,.19),vec3(.36,.39,.46),smoothstep(-.1,.06,y)),vec3(.1,.17,.32),smoothstep(.05,.9,y)),1.); }' })));
   p(24, 5, 0, 26, 0, '#fff', 4); p(6, 14, 26, 9, 6, '#fff3dd', 2.2); p(6, 14, -26, 9, -4, '#dbe8ff', 2.2); p(20, 3, 0, 8, 30, '#fff', 1.6);
   const g = new THREE.PMREMGenerator(r3), t = g.fromScene(s, .03).texture; g.dispose(); return t;
-})();
+};
 let IG = null, scena, pauza = false;                 // IG je trka u toku ili null u meniju
 
 // ---------- čestice ----------
@@ -57,7 +57,7 @@ addEventListener('pointermove', v => { const q = prsti.get(v.pointerId), d = q &
 for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) addEventListener(n, v => { if (prsti.delete(v.pointerId)) osveziDugmad(); });
 { const e = $('volan'), pom = v => { const r = e.getBoundingClientRect(); ulaz.pad = stegni((v.clientX - r.left - r.width / 2) / (r.width * .28), -1, 1); $('rucica').style.transform = `translateX(${ulaz.pad * r.width * .3}px)`; }, pusti = () => { ulaz.pad = 0; $('rucica').style.transform = ''; };
   e.addEventListener('pointerdown', v => { v.preventDefault(); try { e.setPointerCapture(v.pointerId); } catch {} pom(v); }); e.addEventListener('pointermove', v => { if (v.buttons || v.pointerType === 'touch') pom(v); }); for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) e.addEventListener(n, pusti); }
-addEventListener('keydown', e => { if (e.target.matches?.('input,textarea')) return; ulaz.taster[e.code] = 1; if (IG && ['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault(); if (!IG || e.repeat) return; if (e.code === 'Space' && IG.T.krece) aktiviraj(IG.T, IG.T.igrac); if (e.code === 'KeyC') promeniKameru(); if (e.code === 'Escape') postaviPauzu(!pauza); });
+addEventListener('keydown', e => { if (e.target.matches?.('input,textarea')) return; ulaz.taster[e.code] = 1; const vozi = IG && !pauza && !IG.T.igrac.kraj; if (vozi && ['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault(); if (!IG || e.repeat) return; if (e.code === 'Space' && vozi && IG.T.krece) aktiviraj(IG.T, IG.T.igrac); if (e.code === 'KeyC') promeniKameru(); if (e.code === 'Escape') postaviPauzu(!pauza); });
 addEventListener('keyup', e => { ulaz.taster[e.code] = 0; }); addEventListener('blur', () => { ulaz.taster = {}; });
 // iPhone na dug pritisak bira tekst i kad je user-select isključen; zaustavlja ga samo touchstart. Dugmad za pauzu i kameru traže klik.
 document.addEventListener('touchstart', e => { if (IG && e.target.closest('#hud,#platno') && !e.target.closest('[data-a]')) e.preventDefault(); }, { passive: false });
@@ -268,7 +268,7 @@ function semafor(n, kreni) { const e = $('semafor'); e.hidden = false; [...e.chi
 
 // ---------- garaža u pozadini menija ----------
 const GAR = (() => {
-  const s = new THREE.Scene(), R = slucaj(4); s.environment = odraz; const sunce = ['#fff0dc', 2.4, [.5, .8, .5]], neb = napraviNebo(PRAZNIK ? ['#5e0813', '#a11226', '#e0554a'] : ['#1c2b4a', '#3f6ea8', '#f2b27a'], sunce, { zvezde: PRAZNIK ? 1 : 0 }); s.add(neb); s.fog = new THREE.Fog(PRAZNIK ? '#c23a3a' : '#e0a878', 26, 80);
+  const s = new THREE.Scene(), R = slucaj(4); s.environment = odrazStudija(); const sunce = ['#fff0dc', 2.4, [.5, .8, .5]], neb = napraviNebo(PRAZNIK ? ['#5e0813', '#a11226', '#e0554a'] : ['#1c2b4a', '#3f6ea8', '#f2b27a'], sunce, { zvezde: PRAZNIK ? 1 : 0 }); s.add(neb); s.fog = new THREE.Fog(PRAZNIK ? '#c23a3a' : '#e0a878', 26, 80);
   const d = [], q = [], pod = PRAZNIK ? '#ffffff' : '#4a4d58'; d.push(valjak(90, 90, .4, PRAZNIK ? '#f3f6fb' : '#5a5e68', { y: -.42, n: 40 }), valjak(4.1, 4.3, .24, PRAZNIK ? '#ffffff' : '#e6e8ec', { y: -.12, n: 48 })); 
   for (let i = 0; i < 44; i++) { const a = i / 44 * PI * 2; q.push(kugla(.07, PRAZNIK ? SIJALICE[i % 5] : '#ffffff', { x: Math.cos(a) * 4.22, z: Math.sin(a) * 4.22, y: -.06, n: 0 })); }
   const dodaj = (n, l, o = {}) => { const a = [], b = []; UKRASI[n](a, b, o.v || 0, { sneg: PRAZNIK }); for (const [e, m] of [[a, matUkras], [b, matSija]]) if (e.length) { const im = new THREE.InstancedMesh(spoji(e), m, l.length); l.forEach(([x, z, k, h = 0], i) => im.setMatrixAt(i, _m.compose(_p.set(x, -.25, z), _q.setFromEuler(_e.set(0, h, 0)), _s.setScalar(k)))); im.frustumCulled = false; im.castShadow = false; s.add(im); } };
@@ -288,6 +288,8 @@ function crtajGarazu(dt) {
   if (GAR.auto) GAR.auto.userData.svetlo.material.color.set(Math.sin(GAR.t * 6) > 0 ? '#ff2020' : '#5a0a0a'); GAR.neb.position.copy(kam.position); GAR.neb.material.uniforms.t.value = GAR.t; if (GAR.pad) { const u = GAR.pad.material.uniforms; u.t.value = GAR.t; u.k.value.copy(kam.position); u.r.value = visinaTacke(); }
 }
 
+// Kad telefon u pozadini isprazni grafičku memoriju, three.js sam vrati sve osim odraza. Tada je obično pauza, pa treba i nacrtati sliku.
+$('platno').addEventListener('webglcontextrestored', () => { GAR.s.environment = odrazStudija(); if (IG) { IG.nebo = odrazNeba(IG.def); IG.sc.environment = IG.nebo.texture; } r3.render(IG ? IG.sc : GAR.s, kam); });
 function velicina() { r3.setPixelRatio(odnos); r3.setSize(innerWidth, innerHeight, false); kam.aspect = innerWidth / innerHeight; kam.updateProjectionMatrix(); }
 addEventListener('resize', () => { velicina(); if (IG && pauza) r3.render(IG.sc, kam); });   // promena veličine briše platno, a u pauzi petlja ne crta
 let poslednji = performance.now(); const merac = { n: 0, zbir: 0, pre: 0, odnos: 0, kraj: false };

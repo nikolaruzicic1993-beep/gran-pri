@@ -10,12 +10,12 @@ const STAZE = [
   { id: 'grad', ime: 'Praznični grad', opis: 'Uske ulice i stari trg', imeInace: 'Stari grad',
     tacke: [[0,0],[16,0],[30,1],[37,8],[35,19],[25,23],[24,32],[33,39],[30,49],[18,51],[8,45],[6,34],[-4,30],[-14,36],[-25,31],[-27,18],[-24,6],[-14,0]],
     mokar: .42, oblaci: '#a98bb0', nebo: ['#0b1440','#5b4a8a','#f0a07a'], magla: ['#5a4f86',140,720], sunce: ['#ffd9b8',1.5,[-.5,.7,.4]], ambijent: ['#a9b4ff','#6b5a6e',1.7],
-    tlo: ['#e9f0fa','#cfdcf0'], tloInace: ['#6f7a5e','#7d866a'], rub: '#c9cfda', put: '#4a4d58', neravnine: 0, zvezde: 1, sneg: 1,
+    tlo: ['#e9f0fa','#cfdcf0'], tloInace: ['#6f7a5e','#7d866a'], rub: '#c9cfda', put: '#4a4d58', neravnine: 0, zvezde: 1,
     rekviziti: [['kuca',{niz:15,od:9}],['fenjer',{niz:30,od:2.5}],['jelka',{broj:90,od:20,do:80}],['ledara',{broj:8,od:3,do:5}]] },
   { id: 'planina', ime: 'Snežna planina', opis: 'Strmi usponi kroz četinare',
     tacke: [[0,0,0],[14,1,1],[25,-7,3],[37,-4,6],[42,8,9],[34,19,12],[22,17,14],[13,25,15],[19,37,17],[11,47,16],[-3,45,13],[-8,33,10],[-19,29,8],[-29,35,6],[-39,26,5],[-36,12,3],[-26,3,1],[-14,0,0]],
     oblaci: '#ffffff', nebo: ['#3f86d8','#9fd0f5','#f4f8ff'], magla: ['#d3e6f8',160,900], sunce: ['#fff2d8',2.3,[.5,.8,-.3]], ambijent: ['#d6e8ff','#9fb0c8',1.5],
-    tlo: ['#ffffff','#dbe8f6'], rub: '#e8eef6', put: '#565b66', neravnine: 34, planine: ['#8fa6c4','#ffffff'], sneg: 1,
+    tlo: ['#ffffff','#dbe8f6'], rub: '#e8eef6', put: '#565b66', neravnine: 34, planine: ['#8fa6c4','#ffffff'],
     rekviziti: [['jelka',{broj:420,od:3,do:130}],['stena',{broj:40,od:4,do:70}],['brvnara',{broj:16,od:10,do:50}]] },
   { id: 'pustinja', ime: 'Zlatne dine', opis: 'Duge brze krivine i peščane stene',
     tacke: [[0,0,0],[20,-2,0],[38,4,1],[47,18,3],[39,33,4],[24,31,2],[14,22,0],[3,27,1],[0,41,3],[-14,49,5],[-30,43,4],[-35,28,2],[-25,17,1],[-31,5,0],[-18,0,0]],
@@ -50,13 +50,13 @@ const STAZE = [
     elementi: [['petlja',18,72,2],['talasi',100,166,2.4],['korito',198,282],['tunel',298,376],['nagib',472,560,50],['talasi',636,680,2.4]], prepreke: [[172,192],[384,462],[572,628]],
     tacke: [[0,0,0],[20,0,0],[38,0,1],[48,5,3],[50,16,5],[42,24,6],[31,23,5],[21,28,3],[21,39,2],[30,47,3],[28,58,5],[15,62,5],[3,57,3],[0,45,2],[-10,38,1],[-22,42,2],[-34,38,3],[-37,27,3],[-29,18,2],[-36,8,1],[-28,0,0],[-13,0,0]],
     oblaci: '#fff2f8', nebo: ['#6fc3f2','#ffb3d6','#fff0f6'], magla: ['#ffd0e4',160,820], sunce: ['#fff0dc',2.1,[.4,.8,.4]], ambijent: ['#fff0fa','#e79ac0',1.6],
-    tlo: ['#fff4f8','#ffc4dc'], rub: '#ffe3ee', put: '#7a4a35', neravnine: 22, sneg: 1,
+    tlo: ['#fff4f8','#ffc4dc'], rub: '#ffe3ee', put: '#7a4a35', neravnine: 22,
     rekviziti: [['lizalica',{broj:150,od:3,do:80}],['stapic',{broj:130,od:3,do:60}],['medenjak',{broj:34,od:9,do:60}],['bombona',{broj:120,od:3,do:60}],['jelka',{broj:80,od:10,do:110,boja:'#7fd6b0'}]] },
   { id: 'pol', ime: 'Severni pol', opis: 'Skijaški skok, bob korito i ledeni tunel',
     elementi: [['skok',16,76,10],['nagib',80,174,48],['nagib',182,242,-52],['korito',248,348],['tunel',352,410],['nagib',422,530,60],['talasi',610,642,2.2]], prepreke: [[538,604]],
     tacke: [[0,0,0],[18,0,0],[35,3,1],[45,13,2],[39,25,3],[25,25,4],[18,35,4],[25,47,3],[16,57,2],[2,54,1],[-6,43,1],[-18,45,2],[-31,53,2],[-43,44,2],[-39,30,1],[-27,23,0],[-30,9,0],[-17,0,0]],
     mokar: .5, nebo: ['#041028','#0b3a5c','#3f8f9c'], magla: ['#1c4a66',170,900], sunce: ['#c8e8ff',1.6,[-.4,.8,.2]], ambijent: ['#a8e0ff','#5a7da8',1.7],
-    tlo: ['#dff1ff','#a9cfee'], rub: '#cfe6f8', put: '#4b6076', neravnine: 16, zvezde: 2, polarna: 1, sneg: 1, voda: '#0f4a70',
+    tlo: ['#dff1ff','#a9cfee'], rub: '#cfe6f8', put: '#4b6076', neravnine: 16, zvezde: 2, polarna: 1, voda: '#0f4a70',
     rekviziti: [['iglo',{broj:36,od:7,do:60}],['ledenica',{broj:170,od:3,do:90}],['sneško',{broj:60,od:3,do:20}],['radionica',{broj:12,od:12,do:50}],['jelka',{broj:90,od:8,do:100}]] },
   { id: 'okean', ime: 'Plavi okean', opis: 'Put na talasima i tunel pod morem',
     elementi: [['talasi',20,64,2.6],['zaron',98,212,17],['skok',238,298,9],['korito',350,426],['nagib',454,518,46]], prepreke: [[304,342],[428,450],[522,548]],
@@ -177,4 +177,5 @@ function cena(id, v) {
   if (k.tip === 'boja') { const i = BOJE.indexOf(v), prva = k.cenaPrve && !S.ima[id] ? k.cenaPrve : 0; if (i >= 0 && i < BESPLATNIH_BOJA || S.ima['boja:' + v] || S.ima.slobodna || Object.keys(S.kola).some(b => bolidPo(b).boje.includes(v)) || v === pocetniIzgled(BOLIDI[0])[id]) return prva; return prva + (i < 0 ? CENA_SLOBODNE : CENA_BOJE); }
   return S.ima[id + ':' + v] || Object.keys(S.kola).some(b => bolidPo(b).delovi[id] === v) ? 0 : k.opcije[v][1];
 }
+function plati(c) { if (S.novac < c) return false; S.novac -= c; return true; }
 function oznaciKupljeno(id, v) { const k = kat(id); if (k.tip === 'boja') { if (k.cenaPrve) S.ima[id] = 1; if (BOJE.includes(v)) S.ima['boja:' + v] = 1; else S.ima.slobodna = 1; } else S.ima[id + ':' + v] = 1; }
