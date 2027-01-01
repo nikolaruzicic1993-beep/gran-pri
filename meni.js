@@ -427,7 +427,12 @@ const EKRANI = {
       `<textarea id="v-kopija" rows="2" aria-label="Kopija napretka" placeholder="Ovde nalepi kopiju">${cist(M.kopija || '')}</textarea>` +
       `<button data-a="vrati">${M.sigurno ? 'Sigurno? Sadašnji napredak se briše' : 'Vrati napredak'}</button>` +
       `<h4>Tastatura na računaru</h4>` +
-      `<p>Strelice ili WASD za vožnju, Shift za turbo, razmaknica za moć, C za kameru.</p></div></div>`
+      `<p>Strelice ili WASD za vožnju, Shift za turbo, razmaknica za moć, C za kameru.</p>` +
+      `<h4>Počni ispočetka</h4>` +
+      `<p>Briše novac, bolide, nadogradnje, pehare, rekorde, duhove i otključane staze. Ime, slika i podešavanja ostaju. Ovo ne može da se poništi, zato prvo dodirni „Kopiraj napredak“.</p>` +
+      `<label class="polje" for="v-obrisi">Za brisanje upiši OBRIŠI` +
+      `<input id="v-obrisi" maxlength="10" autocomplete="off"></label>` +
+      `<button data-a="obrisiNapredak">Obriši napredak</button></div></div>`
     );
   },
 };
@@ -635,6 +640,13 @@ const AKCIJE = {
       return poruka('Nema mesta u memoriji. Napredak nije vraćen.', 4);
     }
     location.reload(); // učitavanje dopuni polja kojih u staroj kopiji nema
+  },
+  obrisiNapredak: () => {
+    // Š nije na svakoj tastaturi
+    if ($('v-obrisi').value.trim().toUpperCase().replace('Š', 'S') !== 'OBRISI')
+      return poruka('Prvo upiši OBRIŠI u polje iznad', 4);
+    if (!obrisiNapredak()) return poruka('Brisanje nije uspelo. Probaj ponovo.', 4);
+    location.reload();
   },
   procitano: () => {
     S.vozac.poruka = '';

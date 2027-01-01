@@ -40,7 +40,7 @@ const S = (() => {
   return p;
 })();
 
-if (!S.kola.vrabac) S.kola.vrabac = pocetniIzgled(BOLIDI[0]);
+if (!S.kola.vrabac) S.kola.vrabac = { ...pocetniIzgled(BOLIDI[0]), broj: S.vozac.broj || 7 };
 dopuniIzazove(S);
 
 // staze sa elementima su dobile nov oblik, pa stari rekordi krugova ne važe
@@ -680,6 +680,17 @@ function ucitajDuha(id, n) {
     return D?.n === n && Array.isArray(D.p) ? D : null;
   } catch {
     return null;
+  }
+}
+
+// Briše napredak i duhove, a vozač i podešavanja ostaju; ostala polja dopuni učitavanje, pa posle ovoga ide reload.
+function obrisiNapredak() {
+  try {
+    localStorage.setItem(KLJUC, JSON.stringify({ vozac: S.vozac, pod: S.pod }));
+    for (const d of STAZE) localStorage.removeItem(kljucDuha(d.id));
+    return true;
+  } catch {
+    return false;
   }
 }
 
