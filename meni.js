@@ -41,8 +41,20 @@ const SLIKE = {
 };
 
 const slika = n => `<svg viewBox="0 0 24 24" aria-hidden="true">${SLIKE[n]}</svg>`;
+// pehar po mestu; od četvrtog mesta nadalje ostaje prazan
+const salica = m => `<i class="salica ${MEDALJE[m] || ''}">${slika('sampionat')}</i>`;
+
+// Klizač menja S.pod[id]; isti je u podešavanjima i u pauzi.
+const klizac = (id, ime, a, b, k) =>
+  `<label class="red"><span>${ime}</span><input type="range" data-pod="${id}" min="${a}" max="${b}" step="${k}" ` +
+  `value="${S.pod[id]}" style="--p:${((S.pod[id] - a) / (b - a)) * 100}%"></label>`;
+const klizacNagiba = () =>
+  S.pod.upravljanje === 'nagib' ? klizac('osetljivost', 'Osetljivost nagiba', 0.5, 2, 0.1) : '';
+const klizaciZvuka = () => klizac('zvuk', 'Zvuk', 0, 1, 0.05) + klizac('muzika', 'Muzika', 0, 1, 0.05);
+
 const cenaHtml = c => `<i class="nov"></i>${novcem(c)}`;
-const M = { ekran: 'glavni', grupa: 0, salon: 0, proba: null, gleda: null }; // gleda: zaključana staza ili kup
+// gleda: zaključana staza ili kup; vozi: ekran na koji iz garaže vodi „Vozi“
+const M = { ekran: 'glavni', grupa: 0, salon: 0, proba: null, gleda: null, vozi: null };
 
 const KATANAC = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11h14v9H5zM8 11V8a4 4 0 0 1 8 0v3"/></svg>';
 const katanac = d => `<i class="katanac">${KATANAC}${d.uslov ? `${brojPehara()} od ${d.uslov}` : 'Zaključano'}</i>`;
@@ -119,10 +131,10 @@ const MEDALJE = ['', 'zlato', 'srebro', 'bronza'];
 
 const pehari = (p = {}) => {
   return (
-    `<i class="pehari" role="img" aria-label="` +
+    `<i class="pehari salice" role="img" aria-label="` +
     TEZINE.map((t, i) => t.ime + ': ' + (p[i] ? p[i] + '. mesto' : 'nije voženo')).join(', ') +
     `">` +
-    TEZINE.map((t, i) => `<i class="${MEDALJE[p[i]] || ''}">${t.ime[0]}</i>`).join('') +
+    TEZINE.map((t, i) => salica(p[i])).join('') +
     `</i>`
   );
 };
@@ -137,13 +149,15 @@ const nivo = id => S.nadogradnje[S.izabran]?.[id] || 0;
 const dostupna = () =>
   NADOGRADNJE.find(q => nivo(q.id) < NIVOA && S.novac >= cenaNadogradnje(bolidPo(S.izabran), nivo(q.id)));
 
-function sledeciBolid(b = ciljBolid()) {
+function sledeciBolid(b = ciljBolid(), dugme = true) {
   // koliko je blizu sledeći bolid i šta može da se kupi odmah
   const n = dostupna();
   const d = sledecaStaza();
 
   return (
-    (b && !S.kola[b.id]
+    (dugme && b && !S.kola[b.id] && S.novac >= b.cena
+      ? `<button class="novo bolidZa" data-a="uSalon" data-v="${b.id}">${slika('bolid')}Imaš za novi bolid: ${b.ime}</button>`
+      : b && !S.kola[b.id]
       ? `<div class="mera cilj"><span>${b.ime}</span><i>` +
         `<i style="width:${Math.min(100, (S.novac / b.cena) * 100)}%"></i></i><b>` +
         (S.novac >= b.cena ? 'Možeš da ga kupiš!' : 'fali ' + novcem(b.cena - S.novac)) +
@@ -168,11 +182,12 @@ function nadogradnjaHtml(q) {
 
 const slikaStaze = id => `slike/${id}${PRAZNIK ? '' : '-obicno'}.jpg`;
 
-const podnozje = dugmad =>
+// p: pehari na izabranoj stazi, da se uz svaku težinu vidi šta je tu već osvojeno
+const podnozje = (dugmad, p = {}) =>
   `<footer>` +
   biraj(
     'Težina',
-    TEZINE.map((q, i) => [i, q.ime]),
+    TEZINE.map((q, i) => [i, q.ime + (p[i] < 4 ? salica(p[i]) : '')]),
     S.trka.tezina,
     'tezina',
   ) +
@@ -206,11 +221,11 @@ const EKRANI = {
         );
       })
       .join('') +
-    `<p>Ispunjeno: ${S.izazova}. Napredak se računa kad završiš trku, a nagrade rastu.</p>${sledeciBolid()}</div></div>`,
+    `${sledeciBolid()}<p>Ispunjeno: ${S.izazova}. Napredak se računa kad završiš trku, a nagrade rastu.</p></div></div>`,
   glavni: () =>
     `<div class="glavni"><h1>${PRAZNIK ? 'Praznični<br>gran pri' : 'Gran pri'}</h1><nav>` +
     `<button class="veliko" data-a="idi" data-v="trka">${slika('vozi')}Vozi</button>` +
-    `<button data-a="idi" data-v="kup">${slika('sampionat')}Šampionat</button>` +
+    `<button data-a="idi" data-v="kup" class="${S.sampionat ? 'novo' : ''}">${slika('sampionat')}Šampionat</button>` +
     `<button data-a="idi" data-v="garaza" class="${dostupna() ? 'novo' : ''}">${slika('garaza')}Garaža</button>` +
     `<button data-a="idi" data-v="salon" class="${S.novac >= ciljBolid()?.cena ? 'novo' : ''}" aria-label="Salon bolida">${slika('bolid')}Salon</button>` +
     `<button data-a="idi" data-v="izazovi">${slika('izazovi')}Izazovi</button>` +
@@ -284,6 +299,7 @@ const EKRANI = {
                 : 'Otključaj za ' + novcem(zak.cena)) +
               '</button>'
           : '<button data-a="slobodno">Slobodna vožnja</button><button class="veliko" data-a="kreni">Kreni</button>',
+        zak ? {} : S.pehari[t.staza],
       ) +
       `</div>`
     );
@@ -303,7 +319,7 @@ const EKRANI = {
             `<i class="predeo${kupOtkljucan(q) ? '' : ' zakljucan'}">${q.staze.map(s => `<img src="${slikaStaze(s)}" alt="">`).join('')}</i>${kupOtkljucan(q) ? pehari(S.kupovi[q.id]) : katanac(q)}` +
             `<span><b>${q.ime}</b><small>${q.opis}</small></span></button>`,
         ).join('') +
-        `</div>${podnozje(M.gleda ? '<button class="veliko" disabled>Prvo otključaj sve njegove staze</button>' : '<button class="veliko" data-a="kreniKup">Kreni</button>')}</div>`
+        `</div>${podnozje(M.gleda ? '<button class="veliko" disabled>Prvo otključaj sve njegove staze</button>' : '<button class="veliko" data-a="kreniKup">Kreni</button>', M.gleda ? {} : S.kupovi[t.kup])}</div>`
       );
 
     const q = kupPo(K.id);
@@ -365,40 +381,57 @@ const EKRANI = {
           (S.novac < M.proba.c ? 'Fali ' + novcem(M.proba.c - S.novac) : 'Kupi za ' + novcem(M.proba.c)) +
           `</button></div>`
         : '') +
-      `</div>`
+      `</div><nav class="scena"><button data-a="idi" data-v="salon">${slika('bolid')}Salon</button>` +
+      `<button class="veliko" data-a="naStazu">${slika('vozi')}Vozi</button></nav>`
     );
   },
   salon: () => {
     const b = BOLIDI[M.salon];
     const ima = S.kola[b.id];
     const q = snaga(b, (ima && S.nadogradnje[b.id]) || {});
-    const s = (n, v, a, z) =>
-      `<div class="mera"><span>${n}</span><i>` +
-      `<i style="width:${Math.round(18 + (82 * (v - a)) / (z - a))}%"></i></i></div>`;
+    const izabran = S.izabran === b.id;
+    const moj = snaga(bolidPo(S.izabran), S.nadogradnje[S.izabran]);
+    const slabiji = ['v', 'a', 'g', 'b'].some(o => q[o] < moj[o]);
+
+    // traka do manje vrednosti, pa razlika: zeleno je koliko je ovaj bolji od bolida koji se sada vozi
+    const s = (n, o, a, z) => {
+      const p = x => Math.round(18 + (82 * (x - a)) / (z - a));
+      const d = p(q[o]) - p(moj[o]);
+      return (
+        `<div class="mera"><span>${n}</span><i><i style="width:${Math.min(p(q[o]), p(moj[o]))}%"></i>` +
+        `<i class="${d > 0 ? 'vise' : 'manje'}" style="width:${Math.abs(d)}%"></i></i></div>`
+      );
+    };
 
     return (
       `<div class="ploca salon">${traka2('Salon bolida')}<div class="bolid">` +
-      `<button data-a="salon" data-v="-1" aria-label="Prethodni bolid"><svg viewBox="0 0 24 24">` +
-      `<path d="M15 5l-7 7 7 7"/></svg></button><div><h3>${b.ime}</h3>` +
-      `<p>Klasa ${b.klasa} od 5</p></div><button data-a="salon" data-v="1" aria-label="Sledeći bolid">` +
+      `<div><h3>${b.ime}</h3>` +
+      `<div class="kolona" role="img" aria-label="Bolid ${M.salon + 1} od ${BOLIDI.length}, imaš ih ${Object.keys(S.kola).length}">` +
+      BOLIDI.map((w, i) => `<i class="${S.kola[w.id] ? 'ima' : ''}${i === M.salon ? ' sada' : ''}"></i>`).join('') +
+      `</div><p>Klasa ${b.klasa} od 5${izabran ? ', tvoj izbor' : ima ? '' : `, cena ${novcem(b.cena)}`}</p></div><button data-a="salon" data-v="-1" aria-label="Prethodni bolid">` +
+      `<svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>` +
+      `<button data-a="salon" data-v="1" aria-label="Sledeći bolid">` +
       `<svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div>` +
-      `<div class="mere">${s(`Brzina ${Math.round(q.v * 3.6)} km/h`, q.v, 72, 100)}${s('Ubrzanje', q.a, 18.5, 31.5)}${s('Držanje', q.g, 40, 59.5)}${s('Kočnice', q.b, 38, 67.5)}</div>` +
-      (ima
-        ? `<button class="veliko" data-a="vozi" ${S.izabran === b.id ? 'disabled' : ''}>${S.izabran === b.id ? 'Tvoj izbor' : 'Izaberi'}</button>`
-        : `<button class="veliko" data-a="kupiBolid" ${S.novac < b.cena ? 'disabled' : ''}>` +
-          (S.novac < b.cena
-            ? `Cena ${novcem(b.cena)}, fali ${novcem(b.cena - S.novac)}`
-            : 'Kupi za ' + novcem(b.cena)) +
-          `</button>` +
-          (S.probano[b.id] ? '' : '<button data-a="probaj">Probna trka, jednom besplatno</button>')) +
+      `<div class="mere">${s(`Brzina ${Math.round(q.v * 3.6)} km/h`, 'v', 72, 100)}${s('Ubrzanje', 'a', 18.5, 31.5)}${s('Držanje', 'g', 40, 59.5)}${s('Kočnice', 'b', 38, 67.5)}` +
+      (izabran
+        ? ''
+        : `<p class="razlika"><span>Bolje od tvog bolida</span>${slabiji ? '<span class="manje">Slabije</span>' : ''}</p>`) +
+      `</div>` +
+      (izabran
+        ? `<div class="kupi"><button data-a="idi" data-v="garaza">Garaža</button>` +
+          `<button class="veliko" data-a="naStazu">${slika('vozi')}Vozi</button></div>`
+        : ima
+        ? `<button class="veliko" data-a="vozi">Izaberi</button>`
+        : `<div class="kupi">` +
+          (S.probano[b.id] ? '' : '<button data-a="probaj">Probaj besplatno</button>') +
+          `<button class="veliko" data-a="kupiBolid" ${S.novac < b.cena ? 'disabled' : ''}>` +
+          (S.novac < b.cena ? 'Fali ' + novcem(b.cena - S.novac) : 'Kupi za ' + novcem(b.cena)) +
+          `</button></div>`) +
       `</div>`
     );
   },
   podesavanja: () => {
     const p = S.pod;
-    const kl = (id, ime, v, a, b, k) =>
-      `<label class="red" for="${id}"><span>${ime}</span>` +
-      `<input type="range" id="${id}" min="${a}" max="${b}" step="${k}" value="${v}" style="--p:${((v - a) / (b - a)) * 100}%"></label>`;
     const pr = (id, ime, op, v) =>
       `<label class="red" for="${id}"><span>${ime}<small>${op}</small></span>` +
       `<input type="checkbox" id="${id}" ${v ? 'checked' : ''}></label>`;
@@ -411,8 +444,10 @@ const EKRANI = {
         p.upravljanje,
         'upravljanje',
       ) +
-      `${kl('osetljivost', 'Osetljivost nagiba', p.osetljivost, 0.5, 2, 0.1)}` +
-      pr('obrni', 'Obrni smer nagiba', 'Ako bolid skreće na pogrešnu stranu', p.obrni) +
+      (p.upravljanje === 'nagib'
+        ? klizacNagiba() + pr('obrni', 'Obrni smer nagiba', 'Ako bolid skreće na pogrešnu stranu', p.obrni)
+        : '') +
+      `<h4>Vožnja</h4>` +
       pr(
         'pomoc',
         'Pomoć pri vožnji',
@@ -420,7 +455,7 @@ const EKRANI = {
         p.pomoc,
       ) +
       pr('autoGas', 'Automatski gas', 'Vozi sam, ti skrećeš i kočiš', p.autoGas) +
-      `${kl('zvuk', 'Zvuk', p.zvuk, 0, 1, 0.05)}${kl('muzika', 'Muzika', p.muzika, 0, 1, 0.05)}` +
+      `<h4>Zvuk i muzika</h4>${klizaciZvuka()}` +
       `<h4>Čuvanje napretka</h4>` +
       `<p>Safari može da obriše napredak kad se igra ne otvori sedam dana. Zato dodaj igru na početni ekran, a napredak prenesi: ovde ga kopiraj, pa ga u igri sa ikonice nalepi. U kopiji su i ime i slika, zato je ne šalji drugima.</p>` +
       `<button data-a="kopiraj">Kopiraj napredak</button>` +
@@ -459,7 +494,7 @@ function deoHtml(d, k) {
           d.opcije
             .map(([n], i) => {
               const c = cena(d.id, i);
-              return `<button data-a="deo" data-id="${d.id}" data-v="${i}" aria-pressed="${v === i}">${n}${c ? `<small>${novcem(c)}</small>` : ''}</button>`;
+              return `<button data-a="deo" data-id="${d.id}" data-v="${i}" aria-pressed="${v === i}">${n}${c ? `<small class="${S.novac < c ? 'skupo' : ''}">${novcem(c)}</small>` : ''}</button>`;
             })
             .join('') +
           `</div>`;
@@ -468,6 +503,7 @@ function deoHtml(d, k) {
 }
 
 let stariKljuc = '';
+let stariNovac = S.novac;
 
 function crtaj() {
   const e = $('meni');
@@ -479,6 +515,8 @@ function crtaj() {
   e.innerHTML = EKRANI[M.ekran]();
   e.hidden = false;
   if (!istiEkran) e.querySelector('.ploca')?.classList.add('ulaz');
+  if (stariNovac !== S.novac) e.querySelector('.novac')?.classList.add('promena');
+  stariNovac = S.novac;
   if (isti && sk) e.querySelector('.delovi').scrollTop = sk;
   const st = e.querySelector('.staze');
   if (st)
@@ -520,7 +558,12 @@ function idi(e) {
   const bio = M.ekran;
   M.ekran = e;
   M.proba = M.kadar = M.sigurno = M.gleda = null;
-  if (e === 'salon') M.salon = BOLIDI.findIndex(b => b.id === S.izabran);
+  if (e === 'glavni') M.vozi = null;
+  if (e === 'salon') {
+    // žuta tačka na dugmetu obećava bolid koji može da se kupi, pa se salon otvara na njemu
+    const c = ciljBolid();
+    M.salon = BOLIDI.indexOf(c && S.novac >= c.cena ? c : bolidPo(S.izabran));
+  }
   if (e === 'salon' || bio === 'salon' || bio === 'garaza' || !GAR.auto) osveziBolid();
   crtaj();
 }
@@ -803,11 +846,19 @@ const AKCIJE = {
     pauza = false;
     nazadUMeni(e);
   },
-  uGarazu: () => {
+  uGarazu: v => {
     $('rezultat').hidden = true;
+    M.vozi = IG?.kup ? 'kup' : null;
     if (IG) ocistiTrku();
-    nazadUMeni('garaza');
+    nazadUMeni(v || 'garaza');
   },
+  uSalon: id => {
+    AKCIJE.uGarazu('salon');
+    M.salon = BOLIDI.indexOf(bolidPo(id));
+    osveziBolid();
+    crtaj();
+  },
+  naStazu: () => idi(M.vozi || 'trka'),
   nastavi: () => postaviPauzu(false),
   ispocetka: () => {
     $('pauza').hidden = true;
@@ -820,6 +871,7 @@ const AKCIJE = {
 function kreniTrku(proba, slobodno, kup) {
   $('meni').hidden = true;
   $('ucitava').hidden = false;
+  $('klizaci').innerHTML = klizacNagiba() + klizaciZvuka();
 
   setTimeout(() => {
     try {
@@ -882,11 +934,11 @@ function rezultati(I) {
     n.izazovi.map(q => `<p class="uspeh"><span>${q.opis}</span><b>${novcem(q.nagrada)}</b></p>`).join('') +
     n.nove.map(d => `<p class="uspeh"><span>Otključana staza</span><b>${imeStaze(d)}</b></p>`).join('') +
     `<p class="zbir"><span>Stanje</span><b>${novcem(S.novac)}</b></p></div>` +
-    `<div class="sledeci">${sledeciBolid(I.proba)}</div><div class="dugmad">` +
+    `<div class="sledeci">${sledeciBolid(I.proba, !(I.kup && krajKupa(I.kup)))}</div><div class="dugmad">` +
     (I.kup
       ? `<button class="veliko" data-a="dalje">${krajKupa(I.kup) ? 'Kraj šampionata' : 'Dalje'}</button>`
       : '<button class="veliko" data-a="opet">Još jednom</button>') +
-    (I.kup && krajKupa(I.kup) ? '' : '<button data-a="uGarazu">Garaža</button>') +
+    (I.kup && krajKupa(I.kup) ? '' : `<button data-a="uGarazu" class="${dostupna() ? 'novo' : ''}">Garaža</button>`) +
     `${I.kup ? '' : '<button data-a="uMeni">Druga staza</button>'}</div></div>`;
 
   $('rezultat').hidden = false;
@@ -925,8 +977,8 @@ document.addEventListener('input', e => {
     k.y = c - (c - k.y) * r;
     k.z = +t.value;
     crtajKadar();
-  } else if (t.type === 'range') {
-    S.pod[t.id] = +t.value;
+  } else if (t.dataset.pod) {
+    S.pod[t.dataset.pod] = +t.value;
     sacuvaj();
     Zvuk.glasnoca();
   }

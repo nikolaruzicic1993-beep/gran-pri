@@ -911,9 +911,18 @@ function pokreniTrku(stazaId, tezina, krugova, proba, slobodno, kup) {
   if (naNagib() && !nagibRadi()) {
     IG.bezNagiba = true;
     primeniKomande();
-    poruka(TELEFON ? nagibRazlog || 'Nagib nije uključen, voziš volanom na ekranu' : '', 6);
+    poruka(TELEFON ? nagibRazlog || 'Nagib nije uključen, vozi volanom' : '', 6);
   } else if (slobodno)
     poruka(IG.duh ? 'Plavi duh vozi tvoj krug ' + vreme(IG.duh.t) : 'Odvezi krug, pa se trkaj sa svojim duhom', 4);
+  else if (!Object.keys(S.rekordi).length)
+    poruka(
+      naNagib()
+        ? 'Naginji telefon da skrećeš, gas je desno'
+        : TELEFON
+          ? 'Vuci beli krug da skrećeš, gas je desno'
+          : 'Skreći strelicama, gas je strelica gore',
+      4,
+    );
   else if (!S.savrsen) poruka('Pritisni gas tačno na zeleno', 3);
 
   budi();
@@ -1295,6 +1304,12 @@ function crtajTrku(dt) {
       Zvuk.efekat('turbo');
       poruka('Savršen start!');
     }
+  }
+
+  // jednom: da turbo ostaje uključen na kratak dodir ne vidi se ni po čemu drugom
+  if (TELEFON && !S.znaTurbo && T.t > 6 && porukaT <= 0 && !m.kraj) {
+    S.znaTurbo = 1;
+    poruka('Turbo: dodirni ga kratko i ostaje uključen', 4);
   }
 
   const n = stegni(Math.ceil(dt * 60 - 0.05), 1, 5);

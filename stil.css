@@ -475,7 +475,7 @@ header .novac {
 }
 
 .staza {
-  flex: 0 0 clamp(190px, 31vw, 320px);
+  flex: 0 0 clamp(190px, 25.5vw, 320px);
   max-height: 420px;
   height: 100%;
   padding: 0;
@@ -704,6 +704,18 @@ header .novac {
   -webkit-overflow-scrolling: touch;
 }
 
+.delovi > h4 {
+  margin: 10px 0 0;
+  font-size: 22px;
+  font-style: italic;
+  font-weight: 800;
+  color: var(--g);
+}
+
+.delovi > h4:first-child {
+  margin-top: 0;
+}
+
 .opcije {
   display: flex;
   flex-wrap: wrap;
@@ -727,6 +739,14 @@ header .novac {
 
 .opcije [aria-pressed="true"] small {
   opacity: 1;
+}
+
+.opcije .skupo {
+  opacity: 0.6;
+}
+
+.opcije .skupo::before {
+  background: #a39799;
 }
 
 .opcije small::before {
@@ -908,8 +928,11 @@ input[type="range"]::-moz-range-thumb {
 .bolid {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  text-align: center;
+  gap: 8px;
+}
+
+.bolid > div {
+  flex: 1;
 }
 
 .bolid h3 {
@@ -917,7 +940,8 @@ input[type="range"]::-moz-range-thumb {
 }
 
 .bolid button {
-  width: 44px;
+  width: 56px;
+  min-height: 52px;
   padding: 0;
   display: grid;
   place-items: center;
@@ -932,6 +956,7 @@ input[type="range"]::-moz-range-thumb {
 }
 
 .mera > i {
+  display: flex;
   height: 14px;
   background: #e6dddb;
   -webkit-mask: var(--delici);
@@ -956,9 +981,106 @@ input[type="range"]::-moz-range-thumb {
   background: var(--g);
 }
 
+.mera > i > .vise {
+  background: #2f9e5b;
+}
+
+.mera > i > .manje {
+  background: #b99a97;
+}
+
+.razlika {
+  display: flex;
+  gap: 16px;
+  font-size: 15px;
+}
+
+.razlika span::before {
+  content: "";
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  margin-right: 6px;
+  vertical-align: -1px;
+  transform: skewX(-10deg);
+  background: #2f9e5b;
+}
+
+.razlika .manje::before {
+  background: #b99a97;
+}
+
+/* svi bolidi u salonu: crveni su tvoji, dugačak je onaj koji se gleda */
+.kolona {
+  display: flex;
+  gap: 4px;
+  margin: 6px 0 4px;
+}
+
+.kolona i {
+  width: 10px;
+  height: 8px;
+  transform: skewX(-10deg);
+  background: #cfc4c2;
+}
+
+.kolona .ima {
+  background: var(--g);
+}
+
+.kolona .sada {
+  width: 26px;
+  outline: 2px solid var(--mastilo);
+  outline-offset: 1px;
+}
+
 .salon > .veliko {
   margin-top: auto;
   flex: none;
+}
+
+.salon > .kupi {
+  margin-top: auto;
+  padding: 0;
+}
+
+.veliko > svg {
+  fill: currentColor;
+  width: 22px;
+  height: 22px;
+}
+
+/* dugmad preko scene u garaži, kod levog palca */
+.scena {
+  position: absolute;
+  left: var(--sl);
+  bottom: var(--sdo);
+  display: flex;
+  gap: 8px;
+}
+
+.scena button {
+  min-height: 52px;
+  padding-inline: 18px;
+  box-shadow: var(--senka);
+}
+
+.scena button:not(.veliko) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: #fff;
+}
+
+.promena {
+  animation: promena 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@keyframes promena {
+  30% {
+    transform: scale(1.12);
+    background: #ffe08a;
+  }
 }
 
 #hud {
@@ -1295,7 +1417,22 @@ input[type="range"]::-moz-range-thumb {
 .komande {
   display: grid;
   gap: 8px;
-  grid-auto-rows: minmax(50px, 1fr);
+  align-content: start;
+}
+
+.komande > .veliko {
+  min-height: 62px;
+  font-size: 28px;
+}
+
+.komande > div:not(#klizaci) {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+#klizaci input {
+  width: 54%;
 }
 
 #mociPomoc {
@@ -1815,6 +1952,74 @@ input[type="range"]::-moz-range-thumb {
   color: #1b1416;
 }
 
+.salice {
+  gap: 3px;
+  padding: 5px 8px;
+  border-radius: 14px;
+  background: rgba(20, 16, 20, 0.6);
+}
+
+.pehari .salica {
+  width: 17px;
+  height: 17px;
+  background: none;
+  color: rgba(255, 255, 255, 0.34);
+}
+
+.salica.zlato,
+.pehari .salica.zlato {
+  color: #ffc928;
+}
+
+.salica.srebro,
+.pehari .salica.srebro {
+  color: #e6ecf0;
+}
+
+.salica.bronza,
+.pehari .salica.bronza {
+  color: #e39a5c;
+}
+
+.staza .salica svg,
+.biraj .salica svg {
+  position: static;
+  width: 17px;
+  height: 17px;
+  fill: currentColor;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  filter: none;
+}
+
+/* pehar osvojen na toj težini, u uglu dugmeta da red ne postane širi */
+.biraj button {
+  position: relative;
+}
+
+.biraj .salica {
+  position: absolute;
+  right: 2px;
+  top: 2px;
+}
+
+.biraj .salica svg {
+  width: 14px;
+  height: 14px;
+}
+
+.biraj [aria-pressed="true"] .salica.zlato {
+  color: #c98a00;
+}
+
+.biraj [aria-pressed="true"] .salica.srebro {
+  color: #82909a;
+}
+
+.biraj [aria-pressed="true"] .salica.bronza {
+  color: #b3672a;
+}
+
 .izazov {
   display: grid;
   grid-template-columns: 1fr auto;
@@ -1853,6 +2058,13 @@ input[type="range"]::-moz-range-thumb {
 
 .sledeci .cilj {
   flex: 1 1 280px;
+}
+
+.bolidZa {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-right: 28px;
 }
 
 .mera.cilj {
@@ -1964,6 +2176,21 @@ input[type="range"]::-moz-range-thumb {
   .salon {
     gap: 6px;
   }
+  #pauza .list {
+    padding-block: 10px;
+    row-gap: 6px;
+  }
+  #pauza .veliko {
+    min-height: 50px;
+  }
+  #klizaci .red,
+  #klizaci input {
+    min-height: 0;
+    height: 38px;
+  }
+  #mociPomoc {
+    gap: 2px;
+  }
   .mera {
     font-size: 16px;
     line-height: 1.1;
@@ -1974,6 +2201,27 @@ input[type="range"]::-moz-range-thumb {
 }
 
 @media (max-width: 740px) and (orientation: landscape) {
+  /* ceo red dugmadi staje u jedan red, pa slike staza dobiju visinu */
+  .ceo footer {
+    gap: 6px;
+  }
+  .ceo footer button {
+    font-size: 16px;
+    padding-inline: 7px;
+  }
+  .ceo footer .biraj button {
+    min-width: 40px;
+  }
+  .ceo footer .biraj > span {
+    padding: 0 2px 0 7px;
+    font-size: 16px;
+  }
+  .voznje {
+    gap: 6px;
+  }
+  #meni .ceo footer .veliko {
+    min-width: 92px;
+  }
   .poster {
     grid-template-columns: 166px 1.15fr 1fr;
     column-gap: 14px;
@@ -2023,6 +2271,13 @@ input[type="range"]::-moz-range-thumb {
   }
   .salon {
     height: 52%;
+    padding-bottom: var(--sdo);
+  }
+  .scena {
+    right: var(--sd);
+    bottom: auto;
+    top: var(--sg);
+    justify-content: space-between;
   }
   .ploca::before {
     inset: auto 0 calc(100% - 1px);
@@ -2218,6 +2473,7 @@ input[type="range"]::-moz-range-thumb {
 
 @media (prefers-reduced-motion: reduce) {
   #meni .ulaz,
+  .promena,
   #rezultat .list,
   #pauza .list,
   .poster h2,
