@@ -1126,6 +1126,28 @@ function cena(id, v) {
   return S.ima[id + ':' + v] || Object.keys(S.kola).some(b => bolidPo(b).delovi[id] === v) ? 0 : k.opcije[v][1];
 }
 
+// Kopija napretka je ceo S kao tekst. Nalepljen tekst može biti odsečen ili tuđ, a menije crta kao HTML, pa se
+// prihvata samo ako igra posle njega može da se otvori. vozac se u menijima i sam čisti, osim broja.
+function citajKopiju(t) {
+  try {
+    const s = JSON.parse(t);
+    const { vozac, ...ostalo } = s;
+    const ok =
+      Number.isFinite(s.novac) &&
+      s.kola[s.izabran] &&
+      Object.keys(s.kola).every(bolidPo) &&
+      s.izazovi.every(a => izazovPo(a.id)) &&
+      stazaPo(s.trka.staza) &&
+      TEZINE[s.trka.tezina] &&
+      (!s.sampionat || kupPo(s.sampionat.id)) &&
+      Array.isArray(vozac.porodica) &&
+      !/[<>]|\\"/.test(JSON.stringify([ostalo, vozac.broj]));
+    return ok ? s : null;
+  } catch {
+    return null;
+  }
+}
+
 function plati(c) {
   if (S.novac < c) return false;
   S.novac -= c;

@@ -421,6 +421,11 @@ const EKRANI = {
       ) +
       pr('autoGas', 'Automatski gas', 'Vozi sam, ti skrećeš i kočiš', p.autoGas) +
       `${kl('zvuk', 'Zvuk', p.zvuk, 0, 1, 0.05)}${kl('muzika', 'Muzika', p.muzika, 0, 1, 0.05)}` +
+      `<h4>Čuvanje napretka</h4>` +
+      `<p>Safari može da obriše napredak kad se igra ne otvori sedam dana. Zato dodaj igru na početni ekran, a napredak prenesi: ovde ga kopiraj, pa ga u igri sa ikonice nalepi. U kopiji su i ime i slika, zato je ne šalji drugima.</p>` +
+      `<button data-a="kopiraj">Kopiraj napredak</button>` +
+      `<textarea id="v-kopija" rows="2" aria-label="Kopija napretka" placeholder="Ovde nalepi kopiju">${cist(M.kopija || '')}</textarea>` +
+      `<button data-a="vrati">${M.sigurno ? 'Sigurno? Sadašnji napredak se briše' : 'Vrati napredak'}</button>` +
       `<h4>Tastatura na računaru</h4>` +
       `<p>Strelice ili WASD za vožnju, Shift za turbo, razmaknica za moć, C za kameru.</p></div></div>`
     );
@@ -605,6 +610,31 @@ const AKCIJE = {
     S.vozac.poruka = '';
     sacuvaj();
     crtaj();
+  },
+  kopiraj: async () => {
+    const t = JSON.stringify(S);
+    try {
+      await navigator.clipboard.writeText(t);
+      poruka('Napredak je kopiran', 4);
+    } catch {
+      M.kopija = t;
+      crtaj();
+      poruka('Označi ceo tekst u polju i kopiraj ga', 5);
+    }
+  },
+  vrati: () => {
+    const s = citajKopiju($('v-kopija').value);
+    if (!s) return poruka('Ovo nije cela kopija napretka. Kopiraj je ponovo.', 4);
+    if (!M.sigurno) {
+      M.sigurno = true;
+      return crtaj();
+    }
+    try {
+      localStorage.setItem(KLJUC, JSON.stringify(s));
+    } catch {
+      return poruka('Nema mesta u memoriji. Napredak nije vraćen.', 4);
+    }
+    location.reload(); // učitavanje dopuni polja kojih u staroj kopiji nema
   },
   procitano: () => {
     S.vozac.poruka = '';
@@ -874,6 +904,7 @@ document.addEventListener('input', e => {
   if (t.type === 'range') t.style.setProperty('--p', ((t.value - t.min) / (t.max - t.min)) * 100 + '%');
 
   if (t.id === 'v-poruka') M.nacrt = t.value;
+  else if (t.id === 'v-kopija') M.kopija = t.value;
   else if (t.id === 'uvecaj') {
     const k = M.kadar;
     const r = +t.value / k.z;

@@ -61,6 +61,7 @@ function sacuvaj() {
     localStorage.setItem(KLJUC, JSON.stringify(S));
     return true;
   } catch {
+    poruka('Nema mesta u memoriji. Napredak nije sačuvan.', 4);
     return false;
   }
 }
@@ -955,6 +956,7 @@ function postaviPauzu(p) {
     Zvuk.prekini();
     uspavaj();
   } else {
+    ulaz.nula = stegni(ulaz.nagib, -10, 10); // u pauzi se telefon uzme drugačije, pa je ravno ono kako se sada drži
     budi();
     Zvuk.trka(IG.T);
     poslednji = performance.now();

@@ -596,7 +596,7 @@ function vozac(T, k, dt) {
   if (!k.moc)
     for (const c of T.kutije) {
       const r = razmak(S, k.prog, c.i);
-      if (!c.van && r > 12 && r < 60 && Math.abs(c.d - k.d) < 2.2 && !zelja)
+      if (c.van <= 0 && r > 12 && r < 60 && Math.abs(c.d - k.d) < 2.2 && !zelja)
         zelja = stegni(c.d - S.linija[c.i], -2.5, 2.5);
     }
 
