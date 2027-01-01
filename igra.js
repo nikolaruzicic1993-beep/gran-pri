@@ -1006,9 +1006,10 @@ function obradi(T) {
           j % 2 ? '#ffffff' : '#c79bff',
         );
 
-    if (!moj && !blizu(k) && e.v !== 'kraj') continue;
+    // svoj pogodak se vidi i čuje i kad je daleko
+    if (!moj && !blizu(k) && e.v !== 'kraj' && e.ko !== m) continue;
     if (e.v === 'brzina' && moj) {
-      Zvuk.efekat('menja');
+      Zvuk.efekat('menja', e.gore);
       if (!e.gore && k.gas < 0.5 && k.rpm > 9000) Zvuk.efekat('pucanj');
     }
     if (e.v === 'novcic') {
@@ -1025,7 +1026,7 @@ function obradi(T) {
     }
 
     if (e.v === 'moc') {
-      Zvuk.efekat({ nitro: 'turbo' }[e.m] || e.m);
+      Zvuk.efekat({ nitro: 'turbo' }[e.m] || e.m, 0, k);
       if (!moj && e.m === 'grom' && k.prog < m.prog) poruka(k.ime + ' baca grom!');
     }
     if (e.v === 'turbo' && moj) {
@@ -1038,7 +1039,7 @@ function obradi(T) {
     }
 
     if (e.v === 'pogodak') {
-      Zvuk.efekat('pogodak');
+      Zvuk.efekat('pogodak', 0, e.ko === m ? m : k);
       cest.prsni(X.x, X.y + 0.6, X.z, 22, 10, e.jako ? ['#ff9a3a', '#ffd84a', '#777'] : ['#ffffff', '#d8efff']);
 
       if (moj) {
@@ -1054,14 +1055,15 @@ function obradi(T) {
 
     if (e.v === 'lopta') {
       cest.prsni(X.x, X.y + 1, X.z, 18, 9, LOPTE[T.staza.id]);
-      Zvuk.efekat('lopta');
+      Zvuk.efekat('lopta', 0, k);
       if (moj) IG.trese = 0.35;
     }
     if (e.v === 'grom' && moj) {
+      Zvuk.efekat('grom');
       IG.trese = 0.4;
       poruka('Udario te je grom!');
     }
-    if (e.v === 'odbijeno') Zvuk.efekat('odbijeno');
+    if (e.v === 'odbijeno') Zvuk.efekat('odbijeno', 0, k);
 
     if ((e.v === 'zid' || e.v === 'sudar') && (moj || e.o === m)) {
       Zvuk.efekat(e.v, e.j);

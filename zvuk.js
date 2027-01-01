@@ -58,22 +58,40 @@ const Zvuk = (() => {
   };
 
   const TON = [
-    // [učestalost, pojačanje u dB], bas u dB, visina, hrapavost
-    { f: [], b: 2, v: 1, g: 0 },
+    // [učestalost, pojačanje u dB], bas u dB, visina, hrapavost, jačina
+    { f: [], b: 2, v: 1, g: 0, j: 1 },
     {
       f: [[240, 5], [2600, -5]],
       b: 8,
       v: 0.86,
       g: 0,
+      j: 0.72,
     },
     {
       f: [[2300, 5], [4200, 5]],
       b: -3,
       v: 1.08,
       g: 0,
+      j: 0.75,
     },
-    { f: [[900, 4]], b: 4, v: 1, g: 3 },
+    { f: [[900, 4]], b: 4, v: 1, g: 1, j: 0.9 },
   ];
+
+  // Svaki bolid ima svoj motor: [visina, pomak prelaza na visoki snimak u obrtajima, bas u dB, učestalost i dB odjeka
+  // izduva, hrapavost, njen red, svetlina, jačina]. Hrapavost je podrhtavanje u ritmu obrtaja, kao kod neujednačenog
+  // paljenja; red 1 je dublje brujanje, 2 oštrije.
+  const GLAS = {
+    vrabac: [1.04, -500, 0, 1700, 4, 0.16, 2, 0.95, 0.84],
+    lasta: [1.11, -1500, -3, 2300, 6, 0.05, 1, 1.15, 0.88],
+    kobac: [0.93, 1800, 4, 850, 8, 0.32, 1, 0.85, 0.55],
+    jastreb: [0.98, 1500, -4, 1000, 11, 0.24, 2, 1, 0.48],
+    soko: [1.07, -1000, -4, 2900, 10, 0.08, 1, 1.4, 0.79],
+    vihor: [0.97, -800, 3, 650, 10, 0.12, 2, 0.8, 0.45],
+    orao: [0.89, 2000, 6, 300, 5, 0.36, 1, 0.8, 0.62],
+    grom: [0.84, 2600, 7, 1500, 9, 0.42, 1, 1.1, 0.58],
+    feniks: [1.13, -1800, 0, 1900, 8, 0.14, 1, 1.3, 0.72],
+    kometa: [1.18, -2400, -4, 3600, 9, 0.04, 2, 1.5, 0.86],
+  };
 
   const kriva = g => {
     const k = new Float32Array(1025);
@@ -81,33 +99,40 @@ const Zvuk = (() => {
     return k;
   };
 
-  function motor(x, cilj, ton) {
-    const T = TON[ton] || TON[0];
+  function motor(x, cilj) {
     const ulazni = x.createGain();
-    let k = ulazni;
+    // čist i hrapav put, jer kriva sme da se postavi samo jednom, a motor protivnika menja bolid
+    const w = x.createWaveShaper();
+    const cist = x.createGain();
+    const sirov = x.createGain();
+    w.curve = kriva(3);
+    w.oversample = '2x';
+    ulazni.connect(w);
+    w.connect(sirov);
+    ulazni.connect(cist);
+    let k = x.createGain();
+    cist.connect(k);
+    sirov.connect(k);
 
-    if (T.g) {
-      const w = x.createWaveShaper();
-      w.curve = kriva(T.g);
-      w.oversample = '2x';
-      k.connect(w);
-      k = w;
-    }
-
-    for (const [f, g] of T.f) {
+    // dva za kupljeni zvuk i jedan za odjek izduva
+    const vrhovi = [0, 1, 2].map(() => {
       const q = x.createBiquadFilter();
       q.type = 'peaking';
-      q.frequency.value = f;
-      q.gain.value = g;
       q.Q.value = 0.9;
       k.connect(q);
       k = q;
-    }
+      return q;
+    });
+
+    const drhti = x.createOscillator();
+    const dubina = x.createGain();
+    drhti.connect(dubina);
+    dubina.connect(ulazni.gain);
+    drhti.start();
 
     const ls = x.createBiquadFilter();
     ls.type = 'lowshelf';
     ls.frequency.value = 260;
-    ls.gain.value = T.b;
     const lp = x.createBiquadFilter();
     lp.type = 'lowpass';
     lp.Q.value = 0.5;
@@ -135,21 +160,44 @@ const Zvuk = (() => {
       return { s, j, ref };
     });
 
+    let visina;
+    let jacina;
+    let G;
+
     return {
+      auto: null,
+      // čiji se motor čuje: kupljeni zvuk i glas bolida
+      boja(ton, bolid, broj = 0) {
+        const T = TON[ton] || TON[0];
+        G = GLAS[bolid] || GLAS.vrabac;
+        const svoj = 1 + (((broj * 7) % 11) - 5) * 0.008; // protivnici u istim bolidima ne zvuče isto
+        visina = T.v * G[0] * svoj;
+        jacina = T.j * G[8] * 3;
+        cist.gain.value = T.g ? 0 : 1;
+        sirov.gain.value = T.g ? 1 : 0;
+        [T.f[0], T.f[1], [G[3] * svoj ** 3, G[4]]].forEach(([f, d] = [1000, 0], i) => {
+          vrhovi[i].frequency.value = f;
+          vrhovi[i].gain.value = d;
+        });
+        ls.gain.value = Math.min(10, T.b + G[2]);
+        dubina.gain.value = G[5];
+      },
       postavi(rpm, gas, jac, pan = 0, dop = 1) {
         const t = x.currentTime;
-        const u = (stegni((rpm - 7000) / 4000, 0, 1) * Math.PI) / 2; // ispod 7000 niski snimak, iznad 11000 visoki
+        // niski snimak prelazi u visoki od 7000 do 11000 obrtaja, kod svakog bolida malo drugačije
+        const u = (stegni((rpm - 7000 - G[1]) / 4000, 0, 1) * Math.PI) / 2;
         gl.forEach((q, i) => {
-          q.s.playbackRate.setTargetAtTime((rpm / q.ref) * dop * T.v, t, 0.018);
+          q.s.playbackRate.setTargetAtTime((rpm / q.ref) * dop * visina, t, 0.018);
           q.j.gain.setTargetAtTime(i < 2 ? Math.sin(u) * 0.75 : Math.cos(u), t, 0.03);
         });
-        lp.frequency.setTargetAtTime(1300 + rpm * (0.12 + gas * 0.75), t, 0.035);
-        g.gain.setTargetAtTime(jac * (0.3 + gas * 0.7) * (0.6 + (rpm / 18000) * 0.4) * 3, t, 0.03);
+        drhti.frequency.setTargetAtTime((rpm / 120) * G[6] * dop, t, 0.018);
+        lp.frequency.setTargetAtTime((1300 + rpm * (0.12 + gas * 0.75)) * G[7], t, 0.035);
+        g.gain.setTargetAtTime(jac * (0.3 + gas * 0.7) * (0.6 + (rpm / 18000) * 0.4) * jacina, t, 0.03);
         if (p.pan) p.pan.setTargetAtTime(pan, t, 0.05);
       },
       stani() {
         g.gain.setTargetAtTime(0, x.currentTime, 0.05);
-        gl.forEach(q => q.s.stop(x.currentTime + 0.4));
+        for (const s of [drhti, ...gl.map(q => q.s)]) s.stop(x.currentTime + 0.4);
       },
     };
   }
@@ -170,24 +218,30 @@ const Zvuk = (() => {
     izlaz.threshold.value = -14;
     izlaz.ratio.value = 5;
     const m = c.createGain();
-    m.gain.value = 0.8;
+    m.gain.value = 0.7;
     izlaz.connect(m);
     m.connect(c.destination);
     motorG = c.createGain();
     motorG.connect(izlaz);
 
-    // odjek u tunelu
+    // odjek u tunelu i pećini: šum koji se gasi za oko sekundu, kao odbijanje od zidova
     {
-      const d = c.createDelay(0.5);
-      const v = c.createGain();
-      d.delayTime.value = 0.085;
-      v.gain.value = 0.42;
+      const d = c.createConvolver();
+      const n = Math.round(c.sampleRate * 1.1);
+      const b = c.createBuffer(2, n, c.sampleRate);
+      for (const k of [0, 1]) {
+        const q = b.getChannelData(k);
+        let v = 0;
+        for (let i = 0; i < q.length; i++) {
+          v += (Math.random() * 2 - 1 - v) * 0.35; // zid upija visoke tonove
+          q[i] = v * Math.exp((-5 * i) / n);
+        }
+      }
+      d.buffer = b;
       odjek = c.createGain();
       odjek.gain.value = 0;
       motorG.connect(odjek);
       odjek.connect(d);
-      d.connect(v);
-      v.connect(d);
       d.connect(izlaz);
     }
 
@@ -221,7 +275,7 @@ const Zvuk = (() => {
     g.gain.linearRampToValueAtTime(j * (cilj ? 1 : S.pod.zvuk), t + 0.006);
     g.gain.exponentialRampToValueAtTime(0.0008, t + tr);
     o.connect(g);
-    g.connect(cilj || izlaz);
+    g.connect(cilj || ka || izlaz);
     o.start(t);
     o.stop(t + tr + 0.02);
   }
@@ -233,6 +287,7 @@ const Zvuk = (() => {
     const f = c.createBiquadFilter();
     const g = c.createGain();
     s.buffer = sumB;
+    s.loop = true;
     f.type = tip;
     f.Q.value = Q;
     f.frequency.setValueAtTime(f0, t);
@@ -241,7 +296,7 @@ const Zvuk = (() => {
     g.gain.exponentialRampToValueAtTime(0.0008, t + tr);
     s.connect(f);
     f.connect(g);
-    g.connect(izlaz);
+    g.connect(ka || izlaz);
     s.start(t, Math.random());
     s.stop(t + tr);
   }
@@ -258,17 +313,23 @@ const Zvuk = (() => {
     if (p.pan) p.pan.value = pan;
     s.connect(g);
     g.connect(p);
-    p.connect(izlaz);
+    p.connect(ka || izlaz);
     s.start();
     return true;
   }
+
+  let niz = 0; // novčići skupljeni jedan za drugim zvuče sve više
+  let nizT = -9;
 
   const efekti = {
     svetlo: () => ton(440, 440, 0.18, 'square', 0.12),
     start: () => ton(880, 880, 0.6, 'square', 0.14),
     novcic: () => {
-      ton(1318, 1318, 0.07, 'triangle', 0.22);
-      ton(1976, 1976, 0.22, 'triangle', 0.22, 0.06);
+      niz = c.currentTime - nizT < 1.2 ? Math.min(niz + 1, 7) : 0;
+      nizT = c.currentTime;
+      const v = 2 ** (niz / 12);
+      ton(1318 * v, 1318 * v, 0.07, 'triangle', 0.22);
+      ton(1976 * v, 1976 * v, 0.22, 'triangle', 0.22, 0.06);
     },
     kutija: () => [523, 659, 784, 1046].forEach((f, i) => ton(f, f, 0.12, 'triangle', 0.18, i * 0.05)),
     pretekao: () => {
@@ -287,8 +348,11 @@ const Zvuk = (() => {
       ton(588, 1176, 0.4, 'sine', 0.12);
     },
     grom: () => {
-      sum(1.4, 1800, 60, 0.8, 0.5, 'lowpass');
-      ton(90, 30, 0.9, 'sawtooth', 0.3);
+      // prasak, pa tutnjava koja se kotrlja
+      sum(0.12, 7000, 1500, 0.6, 0.7);
+      for (const k of [0.03, 0.3, 0.62])
+        sum(0.9, 900 - k * 700, 60, 0.9 - k * 0.8, 0.5, 'lowpass', k + Math.random() * 0.1);
+      ton(90, 30, 0.9, 'sawtooth', 0.25);
     },
     zvezda: () => [784, 988, 1175, 1568, 1175, 1568].forEach((f, i) => ton(f, f, 0.12, 'square', 0.07, i * 0.08)),
     lopta: () => {
@@ -344,18 +408,18 @@ const Zvuk = (() => {
     },
     korak: () => ton(70, 28, 0.22, 'sine', 0.55),
     pucanj: () => {
-      for (let i = 0; i < 3; i++)
-        sum(
-          0.05,
-          900 + Math.random() * 900,
-          220,
-          0.35 * Math.random() + 0.12,
-          0.8,
-          'bandpass',
-          i * 0.055 + Math.random() * 0.04,
-        );
+      // svaki put drugačiji broj i razmak pucnjeva
+      const n = 2 + Math.floor(Math.random() * 4);
+      for (let i = 0, k = 0; i < n; i++, k += 0.045 + Math.random() * 0.07) {
+        const j = 0.5 + Math.random() * 0.5;
+        sum(0.07, 1100 + Math.random() * 1300, 260, 1.5 * j, 0.7, 'bandpass', k);
+        ton(170 + Math.random() * 70, 55, 0.08, 'sine', 0.4 * j, k);
+      }
     },
-    menja: () => sum(0.05, 2600, 900, 0.1),
+    menja: gore => {
+      sum(0.06, gore ? 2600 : 1500, 700, 0.6);
+      ton(gore ? 190 : 140, 70, 0.07, 'sine', 0.22);
+    },
   };
 
   // Vetar i škripa guma su stalni šum čija se jačina menja
@@ -364,6 +428,7 @@ const Zvuk = (() => {
   let koci;
   let sljunak;
   let publika;
+  let mlaz;
   let fijuk = -9;
 
   const stalni = (f, Q, b) => {
@@ -387,20 +452,39 @@ const Zvuk = (() => {
     return { q, g, s };
   };
 
+  const strana = (m, k, w) => stegni(((m.x - k.x) * Math.cos(m.h) + (k.z - m.z) * Math.sin(m.h)) / w, -0.8, 0.8);
+
+  // Tuđ udarac ili moć: tiše sa daljinom i sa strane na kojoj je bolid k.
+  let ja = null;
+  let ka = null;
+
+  function izDaljine(k) {
+    const g = c.createGain();
+    const p = c.createStereoPanner ? c.createStereoPanner() : c.createGain();
+    g.gain.value = 1 / (1 + ((k.x - ja.x) ** 2 + (k.z - ja.z) ** 2) / 350);
+    if (p.pan) p.pan.value = strana(ja, k, 14);
+    g.connect(p);
+    p.connect(izlaz);
+    return g;
+  }
+
   let redni = 0; // ako trka počne pre nego što se snimci učitaju, motor se uključi čim stignu
 
   async function trka(T) {
     prekini();
     if (!spreman) return;
     const z = redni;
+    ja = T.igrac;
     vetar = stalni(900, 0.5);
+    mlaz = stalni(1400, 1.2);
     guma = stalni(1900, 6, zv.klizanje);
     sljunak = stalni(420, 0.7, zv.sljunak);
     koci = zv.kocenje && stalni(0, 0, zv.kocenje);
     publika = zv.publika && stalni(0, 0, zv.publika);
     ucitajDodatne();
-    if ((await cekajSnimke()) && z === redni)
-      motori.push(motor(c, motorG, T.igrac.izgled.zvuk), motor(c, motorG, 0), motor(c, motorG, 3));
+    if (!(await cekajSnimke()) || z !== redni) return;
+    motori.push(motor(c, motorG), motor(c, motorG), motor(c, motorG));
+    motori[0].boja(ja.izgled.zvuk, ja.bolid.id);
   }
 
   let proba = null; // motor koji se sluša u garaži
@@ -413,14 +497,15 @@ const Zvuk = (() => {
   function prekini() {
     redni++;
     prekiniProbu();
+    ja = null;
     odjek?.gain.setTargetAtTime(0, c.currentTime, 0.05);
     motori.splice(0).forEach(m => m.stani());
-    for (const v of [vetar, guma, koci, sljunak, publika])
+    for (const v of [vetar, guma, koci, sljunak, publika, mlaz])
       if (v) {
         v.g.gain.setTargetAtTime(0, c.currentTime, 0.05);
         v.s.stop(c.currentTime + 0.4);
       }
-    vetar = guma = koci = sljunak = publika = null;
+    vetar = guma = koci = sljunak = publika = mlaz = null;
     fijuk = -9;
   }
 
@@ -430,8 +515,9 @@ const Zvuk = (() => {
     const t = c.currentTime;
     if (c.state !== 'running') return;
 
+    const nit = m.nitro > 0 || m.turboRadi;
+
     if (motori.length) {
-      const nit = m.nitro > 0 || m.turboRadi;
       // blago treperenje obrtaja, da motor ne zvuči kao jedan ton
       motori[0].postavi(
         (m.zrak ? m.rpm * 1.06 : m.rpm) * (1 + 0.006 * Math.sin(t * 7) + 0.004 * Math.sin(t * 17)),
@@ -448,30 +534,32 @@ const Zvuk = (() => {
         if (r < 7 && !k.pored && Math.abs(m.f - k.f) > 3 && t - fijuk > 0.6) {
           fijuk = t;
 
-          pusti(
-            'fijuk',
-            0.32,
-            1.1,
-            stegni((-(k.x - m.x) * Math.cos(m.h) + (k.z - m.z) * Math.sin(m.h)) / 5, -0.7, 0.7),
-          );
+          pusti('fijuk', 0.32, 1.1, strana(m, k, 5));
         }
 
         if (r < 7) k.pored = true;
         else if (r > 11) k.pored = false;
       }
 
-      for (const i of [1, 2]) {
-        if (!bl[i - 1]) break;
-        const [r, k] = bl[i - 1];
+      // dva najbliža; ko je već na redu, ostaje na svom motoru, da zvuk ne skače kad zamene mesta
+      const dva = bl.slice(0, 2);
+      for (const q of motori.slice(1)) {
+        if (!dva.some(([, k]) => k === q.auto)) {
+          const novi = dva.find(([, k]) => !motori.some(w => w.auto === k));
+          if (!novi) continue;
+          q.auto = novi[1];
+          q.boja(q.auto.izgled.broj % 4, q.auto.bolid.id, q.auto.izgled.broj);
+        }
+        const [r, k] = dva.find(([, k]) => k === q.auto);
         const dx = k.x - m.x;
         const dz = k.z - m.z;
         const vr = ((k.vx - m.vx) * dx + (k.vz - m.vz) * dz) / (r + 0.1);
 
-        motori[i].postavi(
+        q.postavi(
           k.rpm,
           k.gas,
           0.34 / (1 + (r * r) / 160),
-          stegni((-dx * Math.cos(m.h) + dz * Math.sin(m.h)) / 14, -0.8, 0.8),
+          strana(m, k, 14),
           stegni(1 - vr / 340, 0.75, 1.3),
         );
       }
@@ -479,7 +567,9 @@ const Zvuk = (() => {
 
     vetar.g.gain.setTargetAtTime(Math.min(0.16, (m.f * m.f) / 60000), t, 0.1);
     vetar.q.frequency.setTargetAtTime(500 + m.f * 14, t, 0.1);
-    odjek.gain.setTargetAtTime(T.S.el?.[m.i]?.tunel ? 0.7 : 0, t, 0.08);
+    odjek.gain.setTargetAtTime(T.S.el?.[m.i]?.tunel ? 1.3 : T.staza.plafon ? 0.9 : 0, t, 0.08);
+    mlaz.g.gain.setTargetAtTime(nit ? 0.5 : 0, t, nit ? 0.05 : 0.15);
+    mlaz.q.frequency.setTargetAtTime(900 + m.f * 22, t, 0.1);
     const tlo = !m.zrak && !m.van;
     const j = (v, x, br = 1) => {
       if (!v) return;
@@ -487,7 +577,8 @@ const Zvuk = (() => {
       v.s.playbackRate.setTargetAtTime(br, t, 0.08);
     };
     const ub = m.f / 70;
-    const sn = zv.klizanje ? 1.5 : 1;
+    const mk = T.staza.makadam ? 0.25 : 1; // na makadamu gume krckaju, a ne cvile
+    const sn = (zv.klizanje ? 1.5 : 1) * mk;
 
     j(
       guma,
@@ -499,8 +590,10 @@ const Zvuk = (() => {
       zv.klizanje ? 0.8 + ub * 0.35 : 1,
     );
 
-    j(koci, tlo && m.koc > 0.5 && m.f > 14 ? stegni((m.f - 10) / 60, 0.08, 0.34) : 0, 0.75 + ub * 0.4);
-    j(sljunak, m.van && !m.zrak ? stegni(m.f / 38, 0, 0.8) : 0, 0.7 + ub * 0.7);
+    j(koci, tlo && m.koc > 0.5 && m.f > 14 ? stegni((m.f - 10) / 60, 0.08, 0.34) * mk : 0, 0.75 + ub * 0.4);
+    const makadam = T.staza.makadam ? stegni(m.f / 130, 0, 0.45) + Math.min(0.2, Math.abs(m.l) * 0.03) : 0;
+    const kamen = m.van ? stegni(m.f / 38, 0, 0.8) : makadam;
+    j(sljunak, m.zrak ? 0 : kamen, 0.7 + ub * 0.7);
     const kod = Math.abs(((((m.prog + T.S.N / 2) % T.S.N) + T.S.N) % T.S.N) - T.S.N / 2 + 4) * 4;
     j(publika, 0.5 / (1 + (kod / 55) ** 2) + (T.krece && T.t < 3 ? 0.12 : 0)); // tribine su oko starta
   }
@@ -560,14 +653,19 @@ const Zvuk = (() => {
     prekini,
     osvezi,
     muzika,
-    efekat: (n, j) => {
-      if (spreman) efekti[n]?.(j);
+    // k: čiji je zvuk, ako nije igračev
+    efekat: (n, j, k) => {
+      if (!spreman) return;
+      ka = k && ja && k !== ja ? izDaljine(k) : null;
+      efekti[n]?.(j);
+      ka = null;
     },
-    async probaMotora(t) {
+    async probaMotora(t, bolid) {
       const z = redni;
       if (!spreman || !(await cekajSnimke()) || z !== redni) return;
       prekiniProbu();
-      const m = (proba = motor(c, motorG, t));
+      const m = (proba = motor(c, motorG));
+      m.boja(t, bolid);
       for (const [k, r, g] of [
         [0, 4500, 0.1], [250, 9000, 1], [700, 15000, 1], [1150, 18200, 1], [1500, 11000, 0], [1900, 6000, 0],
       ])

@@ -500,7 +500,7 @@ function probaj(id, v) {
     sacuvaj();
   }
 
-  if (id === 'zvuk') Zvuk.probaMotora(v);
+  if (id === 'zvuk') Zvuk.probaMotora(v, S.izabran);
   else Zvuk.efekat('klik');
   osveziBolid();
   crtaj();
@@ -838,7 +838,7 @@ function rezultati(I) {
     (n.prva ? `<p><span>Prva pobeda ovde</span><b>${novcem(n.prva)}</b></p>` : '') +
     (n.kup ? `<p class="uspeh"><span>Nagrada šampionata</span><b>${novcem(n.kup)}</b></p>` : '') +
     n.izazovi.map(q => `<p class="uspeh"><span>${q.opis}</span><b>${novcem(q.nagrada)}</b></p>`).join('') +
-    n.nove.map(d => `<p class="uspeh"><span>Otključana staza</span><b>${d.ime}</b></p>`).join('') +
+    n.nove.map(d => `<p class="uspeh"><span>Otključana staza</span><b>${imeStaze(d)}</b></p>`).join('') +
     `<p class="zbir"><span>Stanje</span><b>${novcem(S.novac)}</b></p></div>` +
     `<div class="sledeci">${sledeciBolid(I.proba)}</div><div class="dugmad">` +
     (I.kup
