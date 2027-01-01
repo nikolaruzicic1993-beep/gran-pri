@@ -286,22 +286,44 @@ const ulaz = { gas: 0, koc: 0, turbo: 0, pad: 0, nagib: 0, nula: 0, nagibKad: 0,
 // Prst može da klizi sa dugmeta na dugme. Ako je krenuo sa gasa, gas ostaje pritisnut i na turbu i na moći.
 const prsti = new Map();
 const DUGMAD = ['gas', 'koc', 'turbo', 'moc'];
+const KRATKO = 250; // ms: kraći dodir ostavlja turbo uključen dok se ne isprazni, ne zakoči ili ne dodirne opet
+const DRZI = 18; // px: koliko prst sme da sklizne sa dugmeta, a da ono i dalje važi
 
 function osveziDugmad() {
   const p = [...prsti.values()];
   const na = d => p.some(q => q.na === d);
   ulaz.gas = +p.some(q => q.na === 'gas' || (q.odGasa && q.na !== 'koc'));
   ulaz.koc = +na('koc');
-  ulaz.turbo = +na('turbo');
-  for (const d of DUGMAD) $(d).classList.toggle('dole', d === 'gas' ? !!ulaz.gas : na(d));
+  if (ulaz.koc) ulaz.turboOstaje = false;
+  ulaz.turbo = +(na('turbo') || ulaz.turboOstaje);
+  for (const d of DUGMAD) $(d).classList.toggle('dole', d === 'gas' || d === 'turbo' ? !!ulaz[d] : na(d));
+}
+
+function ostaviTurbo(da) {
+  ulaz.turboOstaje = da;
+  osveziDugmad();
 }
 
 function naDugme(q, d) {
   if (q.na === d) return;
   q.na = d;
   if (d === 'gas') q.odGasa = true;
+  if (d === 'turbo') {
+    q.kad = performance.now();
+    q.gasi = ulaz.turboOstaje;
+    ulaz.turboOstaje = false;
+  }
   osveziDugmad();
   if (d === 'moc' && IG?.T.krece && !IG.T.igrac.kraj) aktiviraj(IG.T, IG.T.igrac);
+}
+
+function pustiPrst(id, dignut) {
+  const q = prsti.get(id);
+  if (!q) return;
+  prsti.delete(id);
+  const kratko = dignut && q.na === 'turbo' && !q.gasi && performance.now() - q.kad < KRATKO;
+  if (kratko && IG?.T.krece && !ulaz.koc) ulaz.turboOstaje = true;
+  osveziDugmad();
 }
 
 for (const d of DUGMAD)
@@ -318,13 +340,17 @@ for (const d of DUGMAD)
 // između dugmadi važi poslednje
 addEventListener('pointermove', v => {
   const q = prsti.get(v.pointerId);
-  const d = q && document.elementFromPoint(v.clientX, v.clientY)?.closest('#hud>button')?.id;
+  if (!q) return;
+  const r = $(q.na).getBoundingClientRect();
+  const u = (x, a, b) => x > a - DRZI && x < b + DRZI;
+  if (u(v.clientX, r.left, r.right) && u(v.clientY, r.top, r.bottom)) return;
+  const d = document.elementFromPoint(v.clientX, v.clientY)?.closest('#hud>button')?.id;
   if (d) naDugme(q, d);
 });
 
 for (const n of ['pointerup', 'pointercancel', 'lostpointercapture'])
   addEventListener(n, v => {
-    if (prsti.delete(v.pointerId)) osveziDugmad();
+    pustiPrst(v.pointerId, n === 'pointerup');
   });
 
 {
@@ -892,6 +918,7 @@ function pokreniTrku(stazaId, tezina, krugova, proba, slobodno, kup) {
 
   budi();
   ulaz.nula = 0;
+  ostaviTurbo(false);
   Zvuk.muzika(false);
   Zvuk.trka(T);
   kam.clearViewOffset();
@@ -1239,6 +1266,7 @@ function crtajTrku(dt) {
     m.zeljeniSt = smerVolana();
     m.koc = koc;
     m.gas = koc ? 0 : ulaz.gas || tas.ArrowUp || tas.KeyW || S.pod.autoGas ? 1 : 0;
+    if (ulaz.turboOstaje && m.baterija <= 0.01) ostaviTurbo(false);
     m.turbo = !!(ulaz.turbo || tas.ShiftLeft || tas.ShiftRight);
     if (m.turbo && !koc) m.gas = 1;
     if (T.krece && S.pod.pomoc) pomozi(T, m, dt);
@@ -1683,7 +1711,7 @@ function hud(sve) {
   if ($('stepen').textContent !== '' + brz) $('stepen').textContent = brz;
   $('obrtaji').style.clipPath = `inset(0 ${(100 - stegni((m.rpm - 4000) / 14500, 0, 1) * 100).toFixed(1)}% 0 0)`;
   $('mera').style.transform = `translateX(${(stegni(m.zeljeniSt, -1, 1) * 50).toFixed(1)}%)`;
-  $('baterija').style.transform = `scaleX(${m.baterija.toFixed(3)})`;
+  $('baterija').style.transform = `translateX(${((m.baterija - 1) * 100).toFixed(1)}%) skewX(-12deg)`;
   if (!sve && IG.t - IG.hudT < 0.1) return;
   IG.hudT = IG.t;
   $('mesto').textContent = m.mesto;

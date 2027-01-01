@@ -1098,33 +1098,42 @@ input[type="range"]::-moz-range-thumb {
 
 #hud > button {
   position: absolute;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 3px;
+  padding: 0;
   color: #fff;
   background: rgba(20, 16, 20, 0.55);
-  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.34);
+  box-shadow:
+    inset 0 0 0 1.5px rgba(255, 255, 255, 0.34),
+    inset 0 14px 18px -14px rgba(255, 255, 255, 0.55);
   text-shadow: 0 1px 3px rgba(0, 0, 0, 0.7) !important;
   font-style: italic;
   font-weight: 800;
   font-size: 22px;
-  border-radius: 18px;
-  overflow: hidden;
+  line-height: 1;
+  border-radius: 22px;
 }
 
-#hud > button span {
+#hud > button span,
+#hud > button svg {
   position: relative;
 }
 
-#hud > button.dole {
-  transform: none;
-  background: rgba(255, 255, 255, 0.4);
+#hud > button svg {
+  width: 30px;
+  height: 30px;
+  stroke-width: 3;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.55));
 }
 
 #hud {
   --dg: clamp(110px, 19vw, 170px);
   --dk: clamp(92px, 15vw, 130px);
-  --vg: clamp(110px, 34vh, 150px);
-  --vt: clamp(58px, 18vh, 76px);
+  --vg: clamp(104px, 31vh, 140px);
+  --vt: clamp(72px, 23vh, 100px);
   --r: 8px;
-  --pola: calc((var(--dg) - var(--r)) / 2);
 }
 
 #hud > button * {
@@ -1135,15 +1144,12 @@ input[type="range"]::-moz-range-thumb {
 #koc {
   bottom: var(--sdo);
   height: var(--vg);
-  font-size: 24px !important;
 }
 
 #turbo,
 #moc {
   bottom: calc(var(--sdo) + var(--vg) + var(--r));
   height: var(--vt);
-  padding: 0;
-  font-size: 20px !important;
 }
 
 #gas,
@@ -1158,40 +1164,31 @@ input[type="range"]::-moz-range-thumb {
   width: var(--dk);
 }
 
-.nagib #hud > button:not(#gas) {
+/* nagib: levi palac kočnica i turbo, desni gas i moć */
+.nagib #koc,
+.nagib #turbo {
   right: auto;
   left: var(--sl);
-}
-
-.nagib #koc {
   width: var(--dg);
 }
 
-.nagib #moc,
-.nagib #turbo {
-  width: var(--pola);
+.nagib #moc {
+  bottom: var(--sdo);
+  height: var(--vg);
 }
 
-.nagib #hud > #turbo {
-  left: calc(var(--sl) + var(--pola) + var(--r)) !important;
+#hud > #gas {
+  background: linear-gradient(180deg, rgba(30, 158, 84, 0.55), rgba(20, 122, 62, 0.85));
 }
 
-#gas {
-  background: linear-gradient(180deg, rgba(24, 140, 72, 0.5), rgba(20, 122, 62, 0.82)) !important;
-}
-
-#koc {
-  background: linear-gradient(180deg, rgba(200, 20, 42, 0.5), rgba(184, 18, 38, 0.82)) !important;
-}
-
-#hud > #gas,
 #hud > #koc {
-  overflow: visible;
-  border-radius: 22px;
+  background: linear-gradient(180deg, rgba(214, 30, 52, 0.55), rgba(184, 18, 38, 0.85));
 }
 
+/* nevidljivo proširenje: prst koji promaši ivicu i dalje pogađa dugme */
 .nagib #gas::after,
-.nagib #koc::after {
+.nagib #koc::after,
+.nagib #turbo::after {
   content: "";
   position: absolute;
   inset: 0 -18px calc(var(--sdo) * -1);
@@ -1201,28 +1198,44 @@ input[type="range"]::-moz-range-thumb {
   top: -70px;
 }
 
-#gas.dole {
-  background: #1f9a54 !important;
+.nagib #turbo::after {
+  inset: -30px -24px 0 calc(var(--sl) * -1);
 }
 
-#koc.dole {
-  background: #e3172f !important;
+#hud > #gas.dole {
+  background: #1f9a54;
+}
+
+#hud > #koc.dole {
+  background: #e3172f;
 }
 
 #hud > button.dole {
+  transform: scale(0.97);
   box-shadow: inset 0 0 0 3px #fff;
 }
 
-#baterija {
+.dno {
   position: absolute;
   inset: 0;
-  background: #d96a00;
-  opacity: 0.72;
-  transform-origin: left;
+  border-radius: inherit;
+  overflow: hidden;
 }
 
-#turbo {
-  background: rgba(20, 16, 20, 0.6) !important;
+/* širi od dugmeta, da kosa ivica stigne do oba kraja */
+#baterija {
+  position: absolute;
+  inset: 0 -14px;
+  background: linear-gradient(180deg, rgba(240, 128, 20, 0.7), rgba(206, 92, 0, 0.92));
+}
+
+#turbo svg {
+  fill: #fff;
+  stroke: none;
+}
+
+#turbo.dole #baterija {
+  background: #e87400;
 }
 
 #turbo.prazan {
@@ -1230,10 +1243,7 @@ input[type="range"]::-moz-range-thumb {
 }
 
 #moc {
-  display: grid;
-  place-content: center;
-  justify-items: center;
-  gap: 2px;
+  overflow: hidden;
 }
 
 #moc:not(.ima, .radi) {
@@ -1245,8 +1255,7 @@ input[type="range"]::-moz-range-thumb {
   display: none;
 }
 
-#moc svg {
-  position: relative;
+#hud > #moc svg {
   width: 34px;
   height: 34px;
 }
@@ -1361,9 +1370,10 @@ input[type="range"]::-moz-range-thumb {
 }
 
 .nagib #hud {
-  --dg: clamp(130px, 22vw, 200px);
+  --dg: clamp(130px, 20vw, 190px);
+  --dk: clamp(74px, 11vw, 104px);
   --vg: clamp(92px, 27vh, 124px);
-  --vt: clamp(58px, 18vh, 76px);
+  --vt: clamp(80px, 25vh, 112px);
 }
 
 #nagibomer {
@@ -2131,16 +2141,21 @@ input[type="range"]::-moz-range-thumb {
     --dg: 24vw;
     --dk: 22vw;
     --vg: 130px;
-    --vt: 66px;
+    --vt: 84px;
   }
   .nagib #hud {
     --dg: 42vw;
     --vg: 150px;
-    --vt: 78px;
+    --vt: 100px;
+  }
+  .nagib #moc {
+    right: var(--sd);
+    width: var(--dg);
+    bottom: calc(var(--sdo) + var(--vg) + var(--r));
+    height: var(--vt);
   }
   #nagibomer {
-    bottom: calc(var(--sdo) + 170px);
-    left: 73%;
+    bottom: calc(var(--sdo) + 280px);
   }
   #hud > button {
     font-size: 19px !important;
