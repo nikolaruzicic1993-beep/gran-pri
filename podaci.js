@@ -324,7 +324,7 @@ const STAZE = [
     ime: 'Divlja džungla',
     opis: 'Viseći mostovi, skok preko reke i šuplje deblo',
     uslov: 3,
-    cena: 5000,
+    cena: 4000,
     elementi: [
       ['talasi', 18, 58, 2.4], ['most', 98, 190, 10], ['tunel', 226, 290], ['talasi', 318, 362, 2.2],
       ['most', 406, 470, 7], ['skok', 476, 546, 13], ['talasi', 620, 664, 2.4], ['racva', 694, 804, -9],
@@ -364,7 +364,7 @@ const STAZE = [
     ime: 'Kristalna pećina',
     opis: 'Duboko pod zemljom, pored kristala i svetlećih pečuraka',
     uslov: 6,
-    cena: 9000,
+    cena: 7000,
     elementi: [
       ['korito', 22, 88], ['nagib', 98, 174, 52], ['tunel', 184, 230], ['nagib', 236, 306, -50],
       ['strmina', 316, 386, 20], ['nagib', 420, 500, 50], ['korito', 518, 586], ['nagib', 594, 668, 48],
@@ -403,7 +403,7 @@ const STAZE = [
     ime: 'Digitalna mreža',
     opis: 'Svet unutar računara, sa petljom i spiralom od svetla',
     uslov: 10,
-    cena: 14000,
+    cena: 10000,
     elementi: [
       ['petlja', 30, 86, 2], ['nagib', 104, 158, 52], ['nagib', 176, 226, 50], ['nagib', 244, 293, -48],
       ['nagib', 308, 372, 56], ['tunel', 376, 426], ['nagib', 431, 481, -46], ['nagib', 493, 543, 54],
@@ -441,7 +441,7 @@ const STAZE = [
     ime: 'Zlatna planeta',
     opis: 'Hramovi drevnih vanzemaljaca i plavi kristali',
     uslov: 14,
-    cena: 20000,
+    cena: 14000,
     elementi: [
       ['korito', 20, 88], ['nagib', 118, 206, 52], ['nagib', 254, 324, -50], ['nagib', 330, 416, 46],
       ['spirala', 424, 492, 1], ['most', 504, 564, 9], ['nagib', 604, 700, 58],
@@ -484,7 +484,7 @@ const STAZE = [
     ime: 'Šumski reli',
     opis: 'Makadam kroz šumu, bregovi i skok preko klisure',
     uslov: 18,
-    cena: 27000,
+    cena: 18000,
     elementi: [
       ['talasi', 18, 58, 2.6], ['nagib', 98, 176, 38], ['skok', 230, 298, 11], ['nagib', 304, 364, -36],
       ['strmina', 374, 446, 20], ['racva', 458, 540, 8], ['nagib', 552, 628, 40],
@@ -525,7 +525,7 @@ const STAZE = [
     ime: 'Staza na nebu',
     opis: 'Iznad oblaka: skokovi, dupla petlja i leteća ostrva',
     uslov: 22,
-    cena: 35000,
+    cena: 24000,
     elementi: [
       ['skok', 18, 84, 12], ['strmina', 126, 198, 22], ['petlja', 270, 326, 2], ['spirala', 342, 406, 1],
       ['racva', 420, 516, -10], ['skok', 696, 746, 6],
@@ -577,9 +577,9 @@ const TEZINE = [
     opis: 'Poštena trka',
     mnozi: 1.6,
     vestina: 0.84,
-    tempo: 0.98,
-    najsporije: 0.78,
-    cekaj: 2200,
+    tempo: 0.93,
+    najsporije: 0.7,
+    cekaj: 700,
     juri: 4000,
     klasa: [1, 2],
     mudrost: 0.6,
@@ -715,7 +715,7 @@ const BOLIDI = [
     id: 'lasta',
     ime: 'Lasta',
     klasa: 1,
-    cena: 3000,
+    cena: 2500,
     s: { v: 74, a: 19.2, g: 41.5, b: 40 },
     trup: 0,
     delovi: { nos: 2, krilaP: 0, krilaZ: 1, bokovi: 1, poklopac: 0, halo: 0, izduv: 3, felne: 1 },
@@ -725,7 +725,7 @@ const BOLIDI = [
     id: 'kobac',
     ime: 'Kobac',
     klasa: 2,
-    cena: 8000,
+    cena: 6000,
     s: { v: 76.5, a: 20, g: 42.5, b: 43 },
     trup: 1,
     delovi: { nos: 1, krilaP: 1, krilaZ: 2, bokovi: 4, poklopac: 1, halo: 0, izduv: 1, felne: 0 },
@@ -735,7 +735,7 @@ const BOLIDI = [
     id: 'jastreb',
     ime: 'Jastreb',
     klasa: 2,
-    cena: 13000,
+    cena: 10000,
     s: { v: 79, a: 21, g: 44, b: 45 },
     trup: 1,
     delovi: { nos: 4, krilaP: 1, krilaZ: 3, bokovi: 0, poklopac: 2, halo: 0, izduv: 1, felne: 2 },
@@ -745,7 +745,7 @@ const BOLIDI = [
     id: 'soko',
     ime: 'Soko',
     klasa: 3,
-    cena: 24000,
+    cena: 16000,
     s: { v: 82, a: 22.5, g: 45.5, b: 48 },
     trup: 2,
     delovi: { nos: 3, krilaP: 2, krilaZ: 0, bokovi: 2, poklopac: 1, halo: 0, izduv: 2, felne: 3 },
@@ -755,7 +755,7 @@ const BOLIDI = [
     id: 'vihor',
     ime: 'Vihor',
     klasa: 3,
-    cena: 34000,
+    cena: 24000,
     s: { v: 84, a: 23.5, g: 46.5, b: 49 },
     trup: 2,
     delovi: { nos: 2, krilaP: 3, krilaZ: 3, bokovi: 3, poklopac: 3, halo: 0, izduv: 2, felne: 4 },
@@ -765,7 +765,7 @@ const BOLIDI = [
     id: 'orao',
     ime: 'Orao',
     klasa: 4,
-    cena: 55000,
+    cena: 36000,
     s: { v: 87, a: 24.5, g: 48, b: 52 },
     trup: 3,
     delovi: { nos: 3, krilaP: 2, krilaZ: 4, bokovi: 2, poklopac: 3, halo: 1, izduv: 0, felne: 3 },
@@ -775,7 +775,7 @@ const BOLIDI = [
     id: 'grom',
     ime: 'Grom',
     klasa: 4,
-    cena: 75000,
+    cena: 50000,
     s: { v: 89, a: 25.3, g: 49.5, b: 53 },
     trup: 3,
     delovi: { nos: 0, krilaP: 4, krilaZ: 5, bokovi: 1, poklopac: 4, halo: 1, izduv: 4, felne: 5 },
@@ -785,7 +785,7 @@ const BOLIDI = [
     id: 'feniks',
     ime: 'Feniks',
     klasa: 5,
-    cena: 120000,
+    cena: 70000,
     s: { v: 92, a: 27, g: 51, b: 56 },
     trup: 4,
     delovi: { nos: 4, krilaP: 5, krilaZ: 6, bokovi: 5, poklopac: 4, halo: 2, izduv: 4, felne: 6 },
@@ -795,7 +795,7 @@ const BOLIDI = [
     id: 'kometa',
     ime: 'Kometa',
     klasa: 5,
-    cena: 180000,
+    cena: 100000,
     s: { v: 95, a: 28, g: 53, b: 58 },
     trup: 4,
     delovi: { nos: 2, krilaP: 5, krilaZ: 4, bokovi: 5, poklopac: 5, halo: 2, izduv: 4, felne: 7 },
@@ -803,7 +803,8 @@ const BOLIDI = [
   },
 ];
 
-// Nadogradnje se kupuju posebno za svaki bolid, po četiri nivoa; pun bolid je otprilike kao sledeći u salonu.
+// Nadogradnje se kupuju posebno za svaki bolid, po četiri nivoa; pun bolid vozi otprilike kao onaj dva mesta dalje u
+// salonu, a uvek je jeftiniji od njega.
 const NADOGRADNJE = [
   { id: 'gume', ime: 'Gume', opis: 'Bolje držanje u krivini' },
   { id: 'motor', ime: 'Motor', opis: 'Veća brzina i ubrzanje' },
@@ -819,7 +820,7 @@ const snaga = (b, n = {}) => ({
   b: b.s.b * (1 + 0.04 * (n.kocnice || 0)),
 });
 
-const cenaNadogradnje = (b, nivo) => Math.round(([300, 600, 1100, 1800][nivo] * (1 + (b.klasa - 1) * 1.2)) / 50) * 50;
+const cenaNadogradnje = (b, nivo) => Math.round(([150, 300, 500, 850][nivo] * (1 + (b.klasa - 1) * 0.8)) / 50) * 50;
 
 const BOJE = [
   '#d3202f',
